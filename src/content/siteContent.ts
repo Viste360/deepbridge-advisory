@@ -1,5 +1,11 @@
 export type Locale = "en" | "de" | "es";
 
+export const expertiseAreas = [
+  { id: "sap", image: "assembly" },
+  { id: "operations", image: "warehouse" },
+  { id: "leadership", image: "finance" },
+] as const;
+
 export type Expertise = {
   code: string;
   title: string;
@@ -16,7 +22,7 @@ const expertiseByLocale: Record<Locale, Expertise[]> = {
     {
       code: "01 / SAP",
       title: "SAP & Business Transformation",
-      summary: "Specialist support for SAP S/4HANA programmes, business processes, operational data and reporting.",
+      summary: "From SAP S/4HANA design to go-live, we connect production planning, warehouse operations and finance.",
       details: ["SAP and ERP transformation", "Planning and process improvement", "Business analysis", "Data and Power BI reporting", "Workstream coordination"],
       situation: "A SAP programme changes how planning, production or finance works. Business requirements, operational data and decisions need to stay connected.",
       assignment: "A business analyst to define planning requirements, a Power BI specialist to improve operational reporting, or a workstream lead to coordinate business and technical teams.",
@@ -26,7 +32,7 @@ const expertiseByLocale: Record<Locale, Expertise[]> = {
     {
       code: "02 / OPERATIONS",
       title: "Operations & Supply Chain",
-      summary: "Experienced professionals supporting planning, production, logistics and order-to-delivery improvement.",
+      summary: "Planning leads, logistics managers and quality engineers help plants resolve shortages and get deliveries back on schedule.",
       details: ["Production and operations leadership", "Supply chain planning", "Customer service and order-to-delivery", "Inventory and logistics", "Operational stabilisation"],
       situation: "Planning is under pressure, delivery priorities are changing, or a production or logistics team needs additional experience during a period of transition.",
       assignment: "A planning specialist to review supply and demand, operational support across customer service and order-to-delivery, or interim coordination for production and logistics.",
@@ -36,7 +42,7 @@ const expertiseByLocale: Record<Locale, Expertise[]> = {
     {
       code: "03 / LEADERSHIP",
       title: "Interim Leadership & Finance",
-      summary: "Senior capability for periods of change, delivery pressure and temporary leadership needs.",
+      summary: "Interim CFOs, plant directors and programme leads take responsibility for the transition and hand over to your team.",
       details: ["Interim management", "Finance and controlling", "Programme and project leadership", "Transformation PMO", "Business and operational coordination"],
       situation: "A key role is temporarily vacant, reporting needs greater structure, or a transformation programme requires experienced leadership and coordination.",
       assignment: "An interim manager for a defined transition, finance or controlling support, a programme lead, or a PMO professional to organise decisions, dependencies and reporting.",
@@ -48,7 +54,7 @@ const expertiseByLocale: Record<Locale, Expertise[]> = {
     {
       code: "01 / SAP",
       title: "SAP & Unternehmenstransformation",
-      summary: "Spezialisierte Unterstützung für SAP-S/4HANA-Programme, Geschäftsprozesse, operative Daten und Reporting.",
+      summary: "Von der Konzeption bis zum Start mit SAP S/4HANA verbinden wir Produktionsplanung, Lagerlogistik und Finanzwesen.",
       details: ["SAP- und ERP-Transformation", "Planung und Prozessverbesserung", "Business-Analyse", "Daten und Power-BI-Reporting", "Koordination von Teilprojekten"],
       situation: "Ein SAP-Programm verändert Abläufe in Planung, Produktion oder Finance. Fachliche Anforderungen, operative Daten und Entscheidungen müssen aufeinander abgestimmt bleiben.",
       assignment: "Ein Business-Analyst für Planungsanforderungen, ein Power-BI-Spezialist für das operative Reporting oder eine Teilprojektleitung, die Fachbereiche und technische Teams koordiniert.",
@@ -58,7 +64,7 @@ const expertiseByLocale: Record<Locale, Expertise[]> = {
     {
       code: "02 / OPERATIONS",
       title: "Operations & Supply Chain",
-      summary: "Erfahrene Fachleute für Planung, Produktion, Logistik und die Verbesserung von Order-to-Delivery-Prozessen.",
+      summary: "Fachleute für Planung, Logistik und Qualität helfen Werken, Engpässe zu beheben und wieder termingerecht zu liefern.",
       details: ["Produktions- und Betriebsleitung", "Supply-Chain-Planung", "Kundenservice und Order-to-Delivery", "Bestände und Logistik", "Operative Stabilisierung"],
       situation: "Die Planung steht unter Druck, Lieferprioritäten ändern sich oder ein Produktions- beziehungsweise Logistikteam benötigt zusätzliche Erfahrung in einer Übergangsphase.",
       assignment: "Ein Planungsspezialist zur Abstimmung von Angebot und Nachfrage, operative Unterstützung zwischen Kundenservice und Lieferung oder die zeitweise Koordination von Produktion und Logistik.",
@@ -68,7 +74,7 @@ const expertiseByLocale: Record<Locale, Expertise[]> = {
     {
       code: "03 / FÜHRUNG",
       title: "Interim Management & Finance",
-      summary: "Erfahrene Führungskräfte und Spezialisten für Veränderungsphasen, anspruchsvolle Projekte und temporären Führungsbedarf.",
+      summary: "Interim-CFOs, Werks- und Programmleitungen übernehmen Verantwortung und übergeben die Aufgaben an Ihr Team.",
       details: ["Interim Management", "Finance und Controlling", "Programm- und Projektleitung", "Transformations-PMO", "Betriebliche und operative Koordination"],
       situation: "Eine Schlüsselposition ist vorübergehend unbesetzt, das Berichtswesen braucht mehr Struktur oder ein Transformationsprogramm benötigt erfahrene Führung und Koordination.",
       assignment: "Ein Interim-Manager für eine definierte Übergangsphase, Unterstützung in Finance oder Controlling, eine Programmleitung oder ein PMO-Spezialist für Entscheidungen, Abhängigkeiten und Reporting.",
@@ -80,7 +86,7 @@ const expertiseByLocale: Record<Locale, Expertise[]> = {
     {
       code: "01 / SAP",
       title: "SAP y transformación empresarial",
-      summary: "Apoyo especializado en programas SAP S/4HANA, procesos de negocio, datos operativos e informes de gestión.",
+      summary: "Conectamos la planificación de producción, el almacén y las finanzas desde el diseño de SAP S/4HANA hasta la puesta en marcha.",
       details: ["Transformación SAP y ERP", "Planificación y mejora de procesos", "Análisis de negocio", "Datos e informes con Power BI", "Coordinación de líneas de trabajo"],
       situation: "Un programa SAP cambia la forma de trabajar en planificación, producción o finanzas. Las necesidades del negocio, los datos operativos y las decisiones deben mantenerse alineados.",
       assignment: "Un analista de negocio para definir los requisitos de planificación, un especialista en Power BI para mejorar los informes operativos o un responsable de línea de trabajo que coordine los equipos de negocio y tecnología.",
@@ -90,7 +96,7 @@ const expertiseByLocale: Record<Locale, Expertise[]> = {
     {
       code: "02 / OPERACIONES",
       title: "Operaciones y cadena de suministro",
-      summary: "Profesionales con experiencia en planificación, producción, logística y mejora del proceso desde el pedido hasta la entrega.",
+      summary: "Especialistas en planificación, logística y calidad ayudan a las plantas a resolver problemas de suministro y recuperar los plazos de entrega.",
       details: ["Dirección de producción y operaciones", "Planificación de la cadena de suministro", "Atención al cliente y gestión del pedido a la entrega", "Inventario y logística", "Estabilización operativa"],
       situation: "La planificación está bajo presión, cambian las prioridades de entrega o un equipo de producción o logística necesita experiencia adicional durante una transición.",
       assignment: "Un especialista en planificación para revisar oferta y demanda, apoyo operativo entre atención al cliente y entrega, o coordinación temporal de producción y logística.",
@@ -100,7 +106,7 @@ const expertiseByLocale: Record<Locale, Expertise[]> = {
     {
       code: "03 / DIRECCIÓN",
       title: "Dirección interina y finanzas",
-      summary: "Experiencia sénior para etapas de cambio, proyectos exigentes y necesidades temporales de dirección.",
+      summary: "Directores financieros, de planta y de programa asumen la gestión durante la transición y traspasan las funciones a su equipo.",
       details: ["Dirección interina", "Finanzas y control de gestión", "Dirección de programas y proyectos", "Oficina de proyectos de transformación (PMO)", "Coordinación empresarial y operativa"],
       situation: "Un puesto clave está temporalmente vacante, los informes necesitan más estructura o un programa de transformación requiere dirección y coordinación con experiencia.",
       assignment: "Un directivo interino para una transición definida, apoyo en finanzas o control de gestión, un director de programa o un profesional de PMO para organizar decisiones, dependencias e informes.",
@@ -164,9 +170,9 @@ const content = {
       { title: "Make the handover practical", text: "Plan the transfer of knowledge and responsibility so that the client team can carry the work forward." },
     ],
     operatingRegions: [
-      { name: "London", detail: "UK company base and a connection to clients and professionals across Europe." },
-      { name: "Munich", detail: "A strategic focus for developing relationships around German industrial programmes." },
-      { name: "Madrid", detail: "A strategic focus for connections with Spain and wider European project delivery." },
+      { city: "london", name: "London", detail: "UK company base and a connection to clients and professionals across Europe." },
+      { city: "munich", name: "Munich", detail: "A strategic focus for developing relationships around German industrial programmes." },
+      { city: "madrid", name: "Madrid", detail: "A strategic focus for connections with Spain and wider European project delivery." },
     ],
   },
   de: {
@@ -198,9 +204,9 @@ const content = {
       { title: "Die Übergabe vorbereiten", text: "Wir planen die Weitergabe von Wissen und Verantwortung, damit das Kundenteam die Arbeit weiterführen kann." },
     ],
     operatingRegions: [
-      { name: "London", detail: "Sitz der britischen Gesellschaft und Verbindung zu Kunden und Fachleuten in Europa." },
-      { name: "München", detail: "Strategischer Fokus für den Aufbau von Beziehungen rund um Industrieprojekte in Deutschland." },
-      { name: "Madrid", detail: "Strategischer Fokus für Verbindungen nach Spanien und die Zusammenarbeit in europäischen Projekten." },
+      { city: "london", name: "London", detail: "Sitz der britischen Gesellschaft und Verbindung zu Kunden und Fachleuten in Europa." },
+      { city: "munich", name: "München", detail: "Strategischer Fokus für den Aufbau von Beziehungen rund um Industrieprojekte in Deutschland." },
+      { city: "madrid", name: "Madrid", detail: "Strategischer Fokus für Verbindungen nach Spanien und die Zusammenarbeit in europäischen Projekten." },
     ],
   },
   es: {
@@ -232,9 +238,9 @@ const content = {
       { title: "Preparar un traspaso práctico", text: "Planificar la transferencia de conocimiento y responsabilidades para que el equipo del cliente pueda dar continuidad al trabajo." },
     ],
     operatingRegions: [
-      { name: "Londres", detail: "Sede de la sociedad británica y conexión con clientes y profesionales de toda Europa." },
-      { name: "Múnich", detail: "Foco estratégico para desarrollar relaciones en torno a proyectos industriales en Alemania." },
-      { name: "Madrid", detail: "Foco estratégico para las conexiones con España y la ejecución de proyectos europeos." },
+      { city: "london", name: "Londres", detail: "Sede de la sociedad británica y conexión con clientes y profesionales de toda Europa." },
+      { city: "munich", name: "Múnich", detail: "Foco estratégico para desarrollar relaciones en torno a proyectos industriales en Alemania." },
+      { city: "madrid", name: "Madrid", detail: "Foco estratégico para las conexiones con España y la ejecución de proyectos europeos." },
     ],
   },
 };

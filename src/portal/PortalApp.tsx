@@ -26,6 +26,7 @@ import {
   portalPostLoginPath,
   safePortalNext,
 } from "../../shared/portalRedirect";
+import { NetworkPage } from "./NetworkPage";
 import { TimesheetsPage } from "./timesheets/TimesheetsPage";
 import {
   acknowledgeDocument,
@@ -511,6 +512,7 @@ const adminNavigation = [
   ["Organisations", "/admin/organisations"],
   ["Contracts", "/admin/contracts"],
   ["Consultants", "/admin/consultants"],
+  ["Talent pool", "/admin/network"],
   ["Projects", "/admin/assignments"],
   ["Service records", "/admin/timesheets"],
   ["Documents", "/admin/documents"],
@@ -8414,6 +8416,10 @@ export function PortalApp() {
                 <Navigate to="/dashboard" />
               )
             }
+          />
+          <Route
+            path="/admin/network"
+            element={!consultant ? <NetworkPage /> : <Navigate to="/dashboard" replace />}
           />
           <Route
             path="/admin/consultants"

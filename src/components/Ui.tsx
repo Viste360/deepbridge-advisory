@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
+import { ArrowDown, ArrowRight, ArrowUpRight, Info } from "lucide-react";
 import { Link } from "react-router-dom";
-import { getExpertise, getProcessSteps } from "../content/siteContent";
+import { expertiseAreas, getExpertise, getProcessSteps } from "../content/siteContent";
 import { useLocale } from "../i18n";
 
 export function SectionHeading({
@@ -33,12 +34,11 @@ export function ButtonLink({
   variant?: "primary" | "secondary" | "text";
 }) {
   const { path } = useLocale();
+  const Arrow = to.startsWith("#") ? ArrowDown : to.startsWith("/contact") ? ArrowUpRight : ArrowRight;
   return (
     <Link className={`button button-${variant}`} to={path(to)}>
       {children}
-      <span className="direction-arrow" aria-hidden="true">
-        →
-      </span>
+      <Arrow size={19} aria-hidden="true" />
     </Link>
   );
 }
@@ -48,14 +48,17 @@ export function PageHero({
   title,
   intro,
   aside,
+  photo,
 }: {
   eyebrow: string;
   title: string;
   intro: string;
   aside?: ReactNode;
+  photo?: "hamburg" | "assembly" | "finance" | "workshop" | "terminal" | "warehouse";
 }) {
   return (
-    <section className="page-hero">
+    <section className={photo ? "page-hero with-photo" : "page-hero"}>
+      {photo && <img className="page-hero-image" src={`/images/transformation/${photo}.webp`} fetchPriority="high" alt="" />}
       <div className="shell page-hero-grid">
         <div>
           <p className="eyebrow">{eyebrow}</p>
@@ -70,30 +73,19 @@ export function PageHero({
   );
 }
 
-export function ExpertiseGrid({ detailed = false }: { detailed?: boolean }) {
-  const { locale, path, t } = useLocale();
+export function ExpertiseGrid() {
+  const { locale, path } = useLocale();
   const expertise = getExpertise(locale);
   return (
-    <div className={`expertise-grid ${detailed ? "is-detailed" : ""}`}>
+    <div className="expertise-grid">
       {expertise.map((item, index) => (
-        <article className="expertise-item" key={item.code}>
-          <div className="expertise-topline">
-            <span>{item.code}</span>
-            <span className="direction-arrow" aria-hidden="true">
-              →
-            </span>
+        <Link key={item.code} className="expertise-item" to={path(`/expertise#${expertiseAreas[index].id}`)}>
+          <div className="expertise-photo">
+            <img src={`/images/transformation/${expertiseAreas[index].image}.webp`} loading="lazy" alt="" />
           </div>
-          <h3>{item.title}</h3>
+          <h3>{item.title}<ArrowUpRight size={24} aria-hidden="true" /></h3>
           <p>{item.summary}</p>
-          {detailed && (
-            <ul className="plain-list">
-              {item.details.map((detail) => (
-                <li key={detail}>{detail}</li>
-              ))}
-            </ul>
-          )}
-          <Link className="expertise-link" to={path(`/expertise#${["sap", "operations", "leadership"][index]}`)}>{t("Explore this expertise", "Mehr erfahren", "Más información")} <span aria-hidden="true">↗</span></Link>
-        </article>
+        </Link>
       ))}
     </div>
   );
@@ -125,10 +117,10 @@ export function SplitCta() {
 
 export function Notice({ children }: { children: ReactNode }) {
   return (
-    <aside className="notice">
-      <span aria-hidden="true">i</span>
+    <div role="note" className="notice">
+      <Info size={20} aria-hidden="true" />
       <p>{children}</p>
-    </aside>
+    </div>
   );
 }
 
@@ -147,10 +139,10 @@ export function LegalPage({
       <PageHero eyebrow={t("Website information", "Informationen zur Website", "Información del sitio web")} title={title} intro={intro} />
       <section className="section legal-section">
         <div className="shell legal-layout">
-          <aside className="legal-sidebar" aria-label={t("Legal information", "Rechtliche Informationen", "Información legal")}>
+          <div role="note" className="legal-sidebar" aria-label={t("Legal information", "Rechtliche Informationen", "Información legal")}>
             <p>DeepBridge Advisory</p>
             <span>{t("Clear information, kept current.", "Klare und aktuelle Informationen.", "Información clara y actualizada.")}</span>
-          </aside>
+          </div>
           <div className="prose">{children}</div>
         </div>
       </section>

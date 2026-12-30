@@ -19,16 +19,16 @@ export const siteConfig = {
     "https://formspree.io/f/mlgzpyqv",
   linkedInUrl: "https://www.linkedin.com/company/deepbridge-advisory",
   socialImagePath: seo.socialImagePath,
-  privacyVersion: "1.0",
-  privacyUpdated: "26 July 2026",
+  privacyVersion: "1.1",
+  privacyUpdated: "30 December 2026",
 } as const;
 
 export const primaryNavigation = [
   { label: "Expertise", de: "Leistungen", es: "Especialidades", href: "/expertise" },
-  { label: "How We Work", de: "Zusammenarbeit", es: "Cómo trabajamos", href: "/for-clients" },
+  { label: "How we work", de: "Zusammenarbeit", es: "Cómo trabajamos", href: "/for-clients" },
   { label: "About", de: "Über uns", es: "Quiénes somos", href: "/about" },
   { label: "Insights", de: "Einblicke", es: "Perspectivas", href: "/insights" },
-  { label: "Contact", de: "Kontakt", es: "Contacto", href: "/contact" },
+  { label: "For professionals", de: "Für Experten", es: "Para profesionales", href: "/for-consultants" },
 ] as const;
 
 export const legalNavigation = [

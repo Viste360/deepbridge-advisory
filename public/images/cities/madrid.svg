@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 104" fill="none" stroke="#78d3c7" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
+  <g opacity=".36">
+    <path d="M1 89h12V73h17V62h14v16h20V64h14v16h14V69h16v10h18V58h13v20h14V65h21v13h15V55h12v28h14V63h11v15h15V66h14v18h21V59h25v14h22V54h14v19h21v13h11"/>
+    <path d="M13 68h16m57-15h14m-9 0v15m119 2h13m107-28v28m5-28v28"/>
+  </g>
+  <path d="M1 96h358M11 96V84h18v-8h13V64h18v12h14v-7h13v27M40 64h22M42 63q-1-12 9-16 10 4 9 16m-9-16v-7m-3 4h6M34 82h47m-42 5v5m7-5v5m7-5v5m7-5v5m7-5v5m7-5v5"/>
+  <!-- Gran Vía -->
+  <path d="M87 78h10V55h29v41M95 60h33m-31-5q0-12 14-19 15 7 15 19M111 36v-6m0 0-5-4m5 4 5-5m-4 13q-4 7-4 17m3-17q5 7 5 17m-13 10v9m8-9v9m8-9v9m-22 5h29m-23 5v8m8-8v8m8-8v8m7-6h12v10"/>
+  <!-- Puerta de Alcalá -->
+  <path d="M144 96V72h92v24m-94-24v-5h31l17-10 17 10h31v5m-69-5h42m-60 29V80h9v16m60 0V80h9v16m-63 0V83a6 6 0 0 1 12 0v13m6 0V83a6 6 0 0 1 12 0v13m6 0V83a6 6 0 0 1 12 0v13m-33-22v20m18-20v20m-9-37v-5m-36 15v-4m72 4v-4"/>
+  <!-- Four towers -->
+  <path d="M236 87h13V40l15-3v45h6V31l9-8 7 6v53h9V16h17v62h6V35q7-6 15 0v51h17v10M249 47h15m-10 0v28m4-28v28m18-46v46m5-46v46m17-50h11v49h-11zM302 31v37m4-37v37m16-30v41m6-41v41m-79 7h48v10m14-14h7"/>
+</svg>

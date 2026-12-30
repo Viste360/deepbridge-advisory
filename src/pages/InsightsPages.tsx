@@ -1,3 +1,4 @@
+import { ArrowRight } from "lucide-react";
 import { Link, Navigate, useParams } from "react-router-dom";
 import { PageMeta } from "../components/SiteShell";
 import { ButtonLink, PageHero } from "../components/Ui";
@@ -14,20 +15,32 @@ function formatDate(value: string, locale: Locale) {
   }).format(new Date(`${value}T00:00:00Z`));
 }
 
-function InsightCard({ insight, index }: { insight: Insight; index: number }) {
+const insightImages: Record<string, string> = {
+  "defining-transformation-consultant-requirement": "finance",
+  "when-sap-programme-needs-independent-specialist-support": "assembly",
+  "building-cross-border-transformation-teams-uk-europe": "hamburg",
+};
+
+function InsightCard({ insight }: { insight: Insight }) {
   const { path, t } = useLocale();
+  const image = insightImages[insight.slug];
   return (
     <article className="insight-card">
+      {image && (
+        <div className="insight-photo">
+          <img src={`/images/transformation/${image}.webp`} alt="" loading="lazy" />
+        </div>
+      )}
       <div className="insight-card-meta">
-        <span>{String(index + 1).padStart(2, "0")}</span>
+        <span className="insight-category">{insight.eyebrow}</span>
         <span>{insight.readingTime}</span>
       </div>
-      <p className="insight-category">{insight.eyebrow}</p>
-      <h2><Link to={path(`/insights/${insight.slug}`)}>{insight.title}</Link></h2>
+      <h2>{insight.title}</h2>
       <p>{insight.description}</p>
       <Link className="text-link" to={path(`/insights/${insight.slug}`)}>
         {t("Read the insight", "Beitrag lesen", "Leer el artículo")}
-        <span className="direction-arrow" aria-hidden="true">→</span>
+        <span className="visually-hidden"> {insight.title}</span>
+        <ArrowRight size={18} aria-hidden="true" />
       </Link>
     </article>
   );
@@ -41,25 +54,12 @@ export function InsightsPage() {
       <PageMeta path="/insights" schema={buildInsightsSchema(insights, locale)} />
       <PageHero
         eyebrow={t("DeepBridge insights", "DeepBridge Einblicke", "Perspectivas de DeepBridge")}
-        title={t("Practical thinking for complex transformation delivery.", "Praktische Impulse für anspruchsvolle Transformationsprojekte.", "Ideas prácticas para proyectos de transformación exigentes.")}
-        intro={t("Clear guidance for organisations building programme teams and for independent specialists navigating demanding assignments.", "Klare Orientierung für Unternehmen beim Aufbau ihrer Projektteams und für selbstständige Experten in anspruchsvollen Einsätzen.", "Orientación clara para organizaciones que forman equipos de proyecto y para especialistas independientes que afrontan encargos exigentes.")}
-        aside={<ButtonLink to="/contact?type=client#contact-form">{t("Discuss your project", "Projekt besprechen", "Hablemos de su proyecto")}</ButtonLink>}
+        title={t("Guides for project leaders", "Leitfäden für Projektleiter", "Guías para responsables de proyectos")}
+        intro={t("How to define an assignment, bring in SAP expertise and build a team across borders.", "Wie Sie Aufträge definieren, SAP-Expertise einbinden und internationale Teams zusammenstellen.", "Cómo definir un encargo, incorporar conocimientos de SAP y formar un equipo internacional.")}
       />
-      <section className="section insights-intro">
-        <div className="shell editorial-grid">
-          <div>
-            <p className="eyebrow">{t("Delivery knowledge", "Wissen für die Umsetzung", "Conocimiento para la ejecución")}</p>
-            <p className="micro-copy">{t("Practical perspectives from DeepBridge Advisory.", "Praktische Perspektiven von DeepBridge Advisory.", "Perspectivas prácticas de DeepBridge Advisory.")}</p>
-          </div>
-          <div>
-            <h2>{t("Start with the decision the programme needs to make.", "Beginnen Sie mit der Entscheidung, die Ihr Programm voranbringt.", "Empiece por la decisión que su programa necesita tomar.")}</h2>
-            <p className="lead-copy">{t("These notes turn recurring transformation questions into usable frameworks: what to clarify, what to test and where a specialist can add value.", "Diese Beiträge übersetzen wiederkehrende Fragen der Transformation in praktische Orientierung: Was ist zu klären, was ist zu prüfen und wo kann ein Experte einen Beitrag leisten?", "Estos artículos convierten preguntas habituales sobre transformación en una orientación práctica: qué aclarar, qué comprobar y dónde puede aportar valor un especialista.")}</p>
-          </div>
-        </div>
-      </section>
       <section className="section insights-list-section" aria-label={t("Latest insights", "Aktuelle Einblicke", "Últimas perspectivas")}>
         <div className="shell insights-grid">
-          {insights.map((insight, index) => <InsightCard key={insight.slug} insight={insight} index={index} />)}
+          {insights.map((insight) => <InsightCard key={insight.slug} insight={insight} />)}
         </div>
       </section>
       <section className="single-cta">
@@ -106,10 +106,10 @@ export function InsightArticlePage() {
           </div>
         </header>
         <div className="shell article-layout">
-          <aside className="article-key-points" aria-labelledby="key-points-title">
+          <section className="article-key-points" aria-labelledby="key-points-title">
             <p className="eyebrow" id="key-points-title">{t("In brief", "Auf einen Blick", "En pocas palabras")}</p>
             <ul>{insight.keyPoints.map((point) => <li key={point}>{point}</li>)}</ul>
-          </aside>
+          </section>
           <div className="article-body">
             {insight.sections.map((section) => (
               <section key={section.heading}>
@@ -123,9 +123,9 @@ export function InsightArticlePage() {
                 )}
               </section>
             ))}
-            <aside className="article-note">
+            <div className="article-note" role="note">
               <p>{t("This article provides general information, not legal, tax, immigration or employment-status advice. Assignment-specific questions should be reviewed by appropriately qualified advisers.", "Dieser Beitrag enthält allgemeine Informationen und stellt keine Rechts-, Steuer-, Migrations- oder Statusberatung dar. Fragen zu einem konkreten Einsatz sollten mit entsprechend qualifizierten Beratern geprüft werden.", "Este artículo ofrece información general, no asesoramiento jurídico, fiscal, migratorio ni sobre la situación laboral. Las cuestiones relativas a un encargo concreto deben revisarse con asesores debidamente cualificados.")}</p>
-            </aside>
+            </div>
           </div>
         </div>
       </article>

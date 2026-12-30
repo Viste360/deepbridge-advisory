@@ -6,3 +6,4 @@ dist
 scripts/__pycache__/
 .vercel
 .env.local
+supabase/.temp/
