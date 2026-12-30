@@ -1,0 +1,243 @@
+import { useRef, useState, type FormEvent } from "react";
+import { ArrowUpRight, CircleCheck, Plus, X } from "lucide-react";
+import { Link, useSearchParams } from "react-router-dom";
+import {
+  availabilityOptions, consentVersion, limits, modes, parseRegistration, workingLanguages,
+  type FieldError, type ProfileErrors, type Registration,
+} from "../../shared/network";
+import { otherRole, roleGroups, rolesById } from "../../shared/networkRoles";
+import { company } from "../config/site";
+import { useLocale } from "../i18n";
+import { EnquiryChoice, type EnquiryType } from "./EnquiryChoice";
+
+export function RegistrationForm({ onTypeChange }: { onTypeChange: (type: EnquiryType) => void }) {
+  const { t, path, locale } = useLocale();
+  const [params] = useSearchParams();
+  const initialRole = rolesById.get(params.get("role") ?? "")?.id;
+  const [roles, setRoles] = useState([initialRole ?? ""]);
+  const [otherLanguage, setOtherLanguage] = useState(false);
+  const [errors, setErrors] = useState<ProfileErrors>({});
+  const [state, setState] = useState<"idle" | "sending" | "success" | "error" | "limited">("idle");
+  const pending = state === "sending";
+  const sending = useRef(false);
+  const status = useRef<HTMLDivElement>(null);
+  const errorSummary = useRef<HTMLDivElement>(null);
+  const optional = t("(optional)", "(optional)", "(opcional)");
+  const labels = {
+    name: t("Full name", "Vor- und Nachname", "Nombre y apellidos"),
+    email: t("Email", "E-Mail-Adresse", "Correo electrónico"),
+    currentLocation: t("City and country", "Stadt und Land", "Ciudad y país"),
+    roles: t("Main role", "Hauptrolle", "Perfil principal"),
+    otherRole: t("Your specialism", "Ihr Fachgebiet", "Su especialidad"),
+    languages: t("Working languages", "Arbeitssprachen", "Idiomas de trabajo"),
+    otherLanguages: t("Other languages", "Weitere Sprachen", "Otros idiomas"),
+    availability: t("Earliest start", "Frühester Beginn", "Disponibilidad"),
+    mode: t("Working arrangement", "Arbeitsmodell", "Modalidad de trabajo"),
+    linkedin: t("LinkedIn profile", "LinkedIn-Profil", "Perfil de LinkedIn"),
+    message: t("Relevant experience", "Relevante Erfahrung", "Experiencia relevante"),
+    consent: t("Consent to join", "Einwilligung", "Consentimiento"),
+  };
+  type Key = keyof typeof labels;
+  const messages: Record<FieldError, string> = {
+    required: t("Complete this field.", "Bitte ausfüllen.", "Complete este campo."),
+    email: t("Enter a valid email address.", "Gültige E-Mail-Adresse eingeben.", "Introduzca un correo válido."),
+    url: t("Use https://www.linkedin.com/in/ followed by your profile name.", "Verwenden Sie https://www.linkedin.com/in/ gefolgt von Ihrem Profilnamen.", "Utilice https://www.linkedin.com/in/ seguido del nombre de su perfil."),
+    selection: t("Choose an option.", "Bitte auswählen.", "Elija una opción."),
+    tooLong: t("Shorten this entry.", "Bitte kürzen.", "Reduzca el texto."),
+  };
+  const errorKeys = (Object.keys(labels) as Key[]).filter(key => errors[key]);
+  const errorText = (key: Key) => key === "consent"
+    ? t("Tick to join the network.", "Bitte bestätigen Sie den Beitritt.", "Marque la casilla para unirse.")
+    : messages[errors[key]!];
+  const target = (key: Key) => key === "roles" ? "primaryExpertise" : key;
+  function field(key: Key) {
+    return {
+      id: target(key), name: target(key), required: key !== "linkedin" && key !== "message",
+      "aria-invalid": errors[key] ? true : undefined,
+      "aria-describedby": errors[key] ? key + "-error" : undefined,
+    };
+  }
+  function error(key: Key) {
+    return errors[key] && <span className="field-error" id={key + "-error"}>{errorText(key)}</span>;
+  }
+  function input(key: keyof typeof limits, autoComplete = "off") {
+    return <div className={key === "linkedin" || key === "otherRole" ? "field field-full" : "field"}>
+      <label htmlFor={key}>{labels[key]} {key === "linkedin" && <span className="field-requirement">{optional}</span>}</label>
+      <input {...field(key)} maxLength={limits[key]} autoComplete={autoComplete} type={key === "email" ? "email" : key === "linkedin" ? "url" : "text"}
+        placeholder={key === "linkedin" ? "https://www.linkedin.com/in/…" : undefined} />
+      {error(key)}
+    </div>;
+  }
+  function messageFocus() {
+    window.requestAnimationFrame(() => status.current?.focus());
+  }
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (sending.current) return;
+    const data = new FormData(event.currentTarget);
+    const input = {
+      ...Object.fromEntries(data), language: locale, roles: roles.filter(Boolean),
+      languages: data.getAll("languages"), consent: data.get("consent") === "yes", consentVersion,
+    };
+    const { profile, errors: issues } = parseRegistration(input);
+    setErrors(issues);
+    if (!roles[0] || Object.keys(issues).length) {
+      if (!roles[0]) setErrors({ ...issues, roles: "selection" });
+      setState("idle");
+      window.requestAnimationFrame(() => errorSummary.current?.focus());
+      return;
+    }
+    sending.current = true;
+    setState("sending");
+    try {
+      const result = await fetch("/api/network", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...profile, _gotcha: data.get("_gotcha") }), signal: AbortSignal.timeout(20000),
+      });
+      if (result.status === 429) setState("limited");
+      else if (result.status === 202 && (await result.json()).accepted === true) setState("success");
+      else setState("error");
+    } catch { setState("error"); }
+    finally {
+      sending.current = false;
+      messageFocus();
+    }
+  }
+
+  return (
+    <form className="contact-form registration" id="contact-form" tabIndex={-1} aria-busy={pending}
+      aria-label={t("Join the network", "Netzwerk beitreten", "Unirse a la red")}
+      action="/api/network" method="post" onSubmit={submit} noValidate>
+      <EnquiryChoice enquiryType="consultant" onTypeChange={onTypeChange} disabled={pending} />
+      <input type="hidden" name="enquiryType" value="consultant" />
+      <input type="hidden" name="language" value={locale} />
+      <div className="form-honeypot" aria-hidden="true">
+        <input aria-label="Website" name="_gotcha" tabIndex={-1} autoComplete="off" />
+      </div>
+      {import.meta.env.DEV && <p className="registration-demo">{t("Local preview. Use test data only. Profiles disappear when the server restarts.", "Lokale Vorschau. Bitte nur Testdaten verwenden. Beim Neustart werden die Profile gelöscht.", "Vista previa local. Use solo datos de prueba. Los perfiles se borran al reiniciar el servidor.")}</p>}
+      {state === "success" ? (
+        <div className="form-status is-success" role="status" ref={status} tabIndex={-1}>
+          <CircleCheck size={30} aria-hidden="true" />
+          <h2>{t("Thanks for getting in touch.", "Vielen Dank für Ihre Anmeldung.", "Gracias por registrarse.")}</h2>
+          <p>{t("We’ll consider your profile for our next projects. When your experience matches a brief, we’ll contact you to discuss the work, location and terms.",
+            "Wir berücksichtigen Ihr Profil für unsere nächsten Projekte. Bei passendem Bedarf besprechen wir mit Ihnen Aufgaben, Einsatzort und Konditionen.",
+            "Le tendremos en cuenta para nuestros próximos proyectos. Cuando su experiencia encaje, le contactaremos para comentar el trabajo, la ubicación y las condiciones.")}</p>
+          <p>{t("Already registered? Your existing details stay in place. To update or remove your profile, email ", "Schon registriert? Ihre bisherigen Angaben bleiben erhalten. Für Änderungen oder Löschung schreiben Sie an ", "Si ya se había registrado, conservamos sus datos originales. Para modificarlos o eliminarlos, escriba a ")}
+            <a href={"mailto:" + company.privacyEmail}>{company.privacyEmail}</a>.</p>
+        </div>
+      ) : (
+        <>
+          <div className="registration-heading">
+            <h2>{t("Your professional profile", "Ihr berufliches Profil", "Su perfil profesional")}</h2>
+            <p>{t("We’ll consider you for future assignments. All fields are required unless marked optional.", "Wir berücksichtigen Sie für künftige Einsätze. Bitte füllen Sie alle nicht als optional gekennzeichneten Felder aus.", "Le tendremos en cuenta para futuros proyectos. Todos los campos son obligatorios salvo los marcados como opcionales.")}</p>
+          </div>
+          {errorKeys.length > 0 && <div className="form-status is-error form-error-summary" ref={errorSummary} tabIndex={-1} role="alert">
+            <strong>{t("Please check your details", "Bitte prüfen Sie Ihre Angaben", "Revise sus datos")}</strong>
+            <ul>{errorKeys.map(key => <li key={key}><a href={"#" + target(key)} onClick={e => {
+              e.preventDefault();
+              document.getElementById(target(key))?.focus();
+            }}>{labels[key]} — {errorText(key)}</a></li>)}</ul>
+          </div>}
+          <fieldset disabled={pending} className="registration-fields" onChange={event => {
+            const name = event.target.name;
+            const key = name === "primaryExpertise" ? "roles" : name as keyof Registration;
+            setErrors(previous => {
+              const next = { ...previous };
+              delete next[key];
+              if (name === "languages") delete next.otherLanguages;
+              if (name.endsWith("Expertise")) delete next.otherRole;
+              return next;
+            });
+          }}>
+            <legend className="visually-hidden">{t("Profile details", "Profildaten", "Datos del perfil")}</legend>
+            <div className="form-grid">
+              {input("name", "name")}
+              {input("email", "email")}
+              <div className="field field-full">
+                {roles.map((role, index) => {
+                  const id = index === 0 ? "primaryExpertise" : "additionalExpertise" + index;
+                  return <div className="profile-role" key={id}>
+                    <label htmlFor={id}>{index === 0 ? labels.roles : t("Additional role", "Weitere Rolle", "Perfil adicional")}</label>
+                    <div>
+                      <select {...(index === 0 ? field("roles") : { id, name: "additionalExpertise" })} value={role}
+                        onChange={event => setRoles(roles.map((r, i) => i === index ? event.target.value : r))}>
+                        <option value="">{t("Select a role", "Rolle auswählen", "Elija un perfil")}</option>
+                        {roleGroups.map(group => <optgroup key={group.id} label={group.title[locale]}>
+                          {group.roles.map(item => <option key={item.id} value={item.id} disabled={roles.includes(item.id) && role !== item.id}>{item[locale]}</option>)}
+                        </optgroup>)}
+                        <option value="other" disabled={roles.includes("other") && role !== "other"}>{otherRole[locale]}</option>
+                      </select>
+                      {index > 0 && <button type="button" aria-label={t("Remove role", "Rolle entfernen", "Eliminar perfil")} onClick={() => {
+                        setRoles(roles.filter((_, i) => i !== index));
+                        setErrors({ ...errors, otherRole: undefined });
+                      }}><X size={20} aria-hidden="true" /></button>}
+                    </div>
+                  </div>;
+                })}
+                {error("roles")}
+                {roles.length < 3 && roles.every(Boolean) && <button type="button" className="add-role" onClick={() => {
+                  setRoles([...roles, ""]);
+                  window.requestAnimationFrame(() => document.getElementById("additionalExpertise" + roles.length)?.focus());
+                }}><Plus size={16} aria-hidden="true" />{t("Add another role", "Weitere Rolle hinzufügen", "Añadir otro perfil")}</button>}
+              </div>
+              {roles.includes("other") && input("otherRole")}
+              {input("currentLocation")}
+              <div className="field">
+                <label htmlFor="availability">{labels.availability}</label>
+                <select {...field("availability")} defaultValue="">
+                  <option value="">{t("Select availability", "Bitte wählen", "Seleccione disponibilidad")}</option>
+                  {availabilityOptions.map(a => <option key={a.id} value={a.id}>{a[locale]}</option>)}
+                </select>
+                {error("availability")}
+              </div>
+              <div className="field field-full">
+                <label htmlFor="mode">{labels.mode}</label>
+                <select {...field("mode")}>{modes.map(m => <option key={m.id} value={m.id}>{m[locale]}</option>)}</select>
+                {error("mode")}
+              </div>
+              <fieldset className="language-options field-full" aria-describedby={errors.languages ? "languages-error" : undefined}>
+                <legend>{labels.languages} <span className="field-requirement">({t("select at least one", "mindestens eine", "elija al menos uno")})</span></legend>
+                <div>{workingLanguages.map((lang, i) => <label key={lang.id}>
+                  <input type="checkbox" name="languages" id={i === 0 ? "languages" : "lang-" + lang.id} value={lang.id}
+                    onChange={lang.id === "other" ? e => setOtherLanguage(e.target.checked) : undefined} />
+                  {lang[locale]}
+                </label>)}</div>
+                {error("languages")}
+              </fieldset>
+              {otherLanguage && input("otherLanguages")}
+              {input("linkedin")}
+              <div className="field field-full">
+                <label htmlFor="message">{labels.message} <span className="field-requirement">{optional}</span></label>
+                <textarea {...field("message")} rows={4} maxLength={limits.message}
+                  placeholder={t("Recent projects, modules, language levels or travel preferences", "Projekterfahrung, Module, Sprachniveau oder Reisebereitschaft", "Proyectos, módulos, nivel de idiomas o disponibilidad para viajar")} />
+                <span className="field-hint">{t("Leave out confidential project, identity, tax and bank information.", "Bitte keine vertraulichen Projekt-, Ausweis-, Steuer- oder Bankdaten angeben.", "No incluya datos confidenciales, de identidad, fiscales ni bancarios.")}</span>
+                {error("message")}
+              </div>
+            </div>
+            <div className="network-permission">
+              <label>
+                <input type="checkbox" {...field("consent")} value="yes" />
+                <span>{t("I agree that DeepBridge Advisory may store my profile for 12 months and contact me about suitable projects.",
+                  "Ich willige ein, dass DeepBridge Advisory mein Profil zwölf Monate speichert und mich zu passenden Projekten kontaktiert.",
+                  "Acepto que DeepBridge Advisory conserve mi perfil durante 12 meses y me contacte para proyectos adecuados.")}</span>
+              </label>
+              {error("consent")}
+              <p>{t("To update your details or withdraw consent at any time, email ", "Sie können Ihre Angaben jederzeit ändern oder Ihre Einwilligung widerrufen. Schreiben Sie an ", "Para actualizar sus datos o retirar el consentimiento en cualquier momento, escriba a ")}
+                <a href={"mailto:" + company.privacyEmail}>{company.privacyEmail}</a>.{" "}
+                <Link to={path("/privacy")} target="_blank" rel="noopener">{t("Privacy notice", "Datenschutz", "Aviso de privacidad")}</Link>
+              </p>
+            </div>
+            <button type="submit" className="button button-primary submit-button" disabled={pending}>
+              {pending ? t("Registering…", "Wird gespeichert …", "Guardando…") : t("Register my profile", "Profil anmelden", "Registrar mi perfil")} <ArrowUpRight size={19} aria-hidden="true" />
+            </button>
+          </fieldset>
+          {(state === "error" || state === "limited") && <div className="form-status is-error" ref={status} tabIndex={-1} role="alert">
+            {state === "limited" ? t("Please wait ten minutes before trying again.", "Bitte versuchen Sie es in zehn Minuten erneut.", "Vuelva a intentarlo en diez minutos.")
+              : t("We couldn't confirm your registration. Your entries are still here. Please try again or email ", "Die Anmeldung konnte nicht bestätigt werden. Ihre Angaben bleiben im Formular. Bitte versuchen Sie es erneut oder schreiben Sie an ", "No hemos podido confirmar su registro. Sus datos siguen en el formulario. Vuelva a intentarlo o escriba a ")}
+            {state === "error" && <a href={"mailto:" + company.contactEmail}>{company.contactEmail}</a>}
+          </div>}
+        </>
+      )}
+    </form>
+  );
+}

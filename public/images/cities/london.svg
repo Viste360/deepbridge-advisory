@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 104" fill="none" stroke="#78d3c7" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
+  <g opacity=".36">
+    <path d="M1 88h13V74h12v8h10V65h16v13h19V65h11V54h17v18h12V62h18v13h8v-9h16v10h24V58h16v19h20V61l13-6v22h15V67h20V51h12v29h20V68h17v14h17V71h11v14h21"/>
+    <path d="M181 85V63h7v22m65-6q-8-30 6-45 14 15 6 45m-11-34 12 26m-2-26-12 26M272 81V39h20v42m-15-42v-6h10v6m-11 5v25m5-25v25m6-25v25"/>
+  </g>
+  <!-- Westminster and the clock tower -->
+  <path d="M1 96h358M10 96V84h13V72l4-8 4 8v9h12v-8l3-6 3 6v8h25v-8l3-6 3 6v8h7V53h-2v-5l3-4V28l6-14 6 14v16l3 4v5h-2v43m-16-48h18M87 53h14M88 43h12M88 29h12M94 14V4M85 28v-5m18 5v-5M91 58v16m6-16v16M86 78h16M31 85h56m-51 4v4m7-4v4m7-4v4m7-4v4m7-4v4m7-4v4m7-4v4"/>
+  <circle cx="94" cy="36" r="4.6"/><path d="M94 33v3l2 1"/>
+  <!-- London Eye and South Bank -->
+  <circle cx="154" cy="57" r="31"/><circle cx="154" cy="57" r="28" opacity=".65"/>
+  <path opacity=".5" d="M154 29v56m-28-28h56m-48-20 40 40m0-40-40 40m-6-31 52 22m-15-37-22 52m0-52 22 52m15-37-52 22"/>
+  <path d="m140 96 14-39 14 39m-67-11h14v-7h7v8h14v10m38 0V83h11V72h14v13h9l10-65 6 57m-5-25-3 29m9-7h11v12h14v10"/>
+  <!-- Tower Bridge -->
+  <path d="M252 92h98m-89 4V69l3-8 3 5 3-10 3 10 3-5 3 8v27m31 0V69l3-8 3 5 3-10 3 10 3-5 3 8v27m-49-25h31m-31 4h31m-31 3q15 22 31 0m-49 0q-5 11-16 11m83-11q5 11 20 11m-85-8h14m35 0h14m-59-8v4m6-4v4m43-4v4m6-4v4"/>
+</svg>

@@ -5,6 +5,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { ArrowRight, ArrowUpRight, Check, ChevronDown, Globe2, Menu, X } from "lucide-react";
 import { buildPageSchema } from "../config/structuredData";
 import { useLocale, basePath, localizePath, locales, localeNames, languageTags, socialLocales } from "../i18n";
 import { focusFragment } from "./navigation";
@@ -25,6 +26,8 @@ function Brand() {
         className="brand-logo"
         src="/brand/deepbridge-logo-light.png"
         alt="DeepBridge Advisory"
+        width={1119}
+        height={296}
       />
     </Link>
   );
@@ -172,13 +175,23 @@ export function PageMeta({
 
 function Header() {
   const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const home = basePath(useLocation().pathname) === "/";
   const { path, t } = useLocale();
   const menuId = useId();
   const toggleRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    const desktopQuery = window.matchMedia("(min-width: 1161px)");
+    if (!home) return;
+    const update = () => setScrolled(window.scrollY > 24);
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    return () => window.removeEventListener("scroll", update);
+  }, [home]);
+
+  useEffect(() => {
+    const desktopQuery = window.matchMedia("(width > 72.5em)");
     const closeAtDesktopWidth = (event: MediaQueryListEvent) => {
       if (event.matches) setOpen(false);
     };
@@ -254,7 +267,7 @@ function Header() {
   }, [open]);
 
   return (
-    <header className="site-header">
+    <header className="site-header" data-home={home} data-overlay={home && !scrolled && !open}>
       <div className="shell header-inner">
         <Brand />
         <nav className="desktop-nav" aria-label={t("Primary navigation", "Hauptnavigation", "Navegación principal")}>
@@ -269,8 +282,11 @@ function Header() {
           ))}
         </nav>
         <div className="header-actions">
-          <LanguageSwitch />
-          <ContactFormLink className="header-cta">{t("Discuss your project", "Projekt besprechen", "Hablemos de su proyecto")} <span aria-hidden="true">↗</span></ContactFormLink>
+          <LanguagePicker />
+          <Link className="header-cta" to={path("/contact")}>
+            {t("Get in touch", "Kontakt", "Contacto")}
+            <ArrowUpRight aria-hidden="true" size={18} />
+          </Link>
         </div>
         <button
           ref={toggleRef}
@@ -281,11 +297,9 @@ function Header() {
           aria-label={open ? t("Close navigation menu", "Menü schließen", "Cerrar menú de navegación") : t("Open navigation menu", "Menü öffnen", "Abrir menú de navegación")}
           onClick={() => setOpen((current) => !current)}
         >
-          <span />
-          <span />
+          {open ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
         </button>
       </div>
-      <div className="professional-bar"><div className="shell"><span>{t("Industrial expertise. European perspective.", "Industriekompetenz. Europäische Perspektive.", "Experiencia industrial. Perspectiva europea.")}</span><Link to={path("/for-consultants")}>{t("For Professionals", "Für Experten", "Para profesionales")} <span aria-hidden="true">↗</span></Link></div></div>
       <nav
         ref={menuRef}
         id={menuId}
@@ -302,12 +316,9 @@ function Header() {
               onClick={() => setOpen(false)}
             >
               {t(item.label, item.de, item.es)}
-              <span className="direction-arrow" aria-hidden="true">
-                →
-              </span>
+              <ArrowRight size={20} aria-hidden="true" />
             </NavLink>
           ))}
-          <Link to={path("/for-consultants")} tabIndex={open ? 0 : -1} onClick={() => setOpen(false)}>{t("For Professionals", "Für Experten", "Para profesionales")} <span aria-hidden="true">→</span></Link>
           <LanguageSwitch onClick={() => setOpen(false)} tabIndex={open ? 0 : -1} />
           <ContactFormLink
             className="mobile-nav-cta"
@@ -315,13 +326,49 @@ function Header() {
             onClick={() => setOpen(false)}
           >
             <span>{t("Discuss your project", "Projekt besprechen", "Hablemos de su proyecto")}</span>
-            <span className="direction-arrow" aria-hidden="true">
-              →
-            </span>
+            <ArrowUpRight size={20} aria-hidden="true" />
           </ContactFormLink>
         </div>
       </nav>
     </header>
+  );
+}
+
+function LanguagePicker() {
+  const { locale, t } = useLocale();
+  const picker = useRef<HTMLDetailsElement>(null);
+
+  useEffect(() => {
+    const closeOutside = (event: Event) => {
+      const element = picker.current;
+      if (element?.open && !element.contains(event.target as Node)) element.open = false;
+    };
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("focusin", closeOutside);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("focusin", closeOutside);
+    };
+  }, []);
+
+  function close() {
+    if (picker.current) {
+      picker.current.open = false;
+      picker.current.querySelector("summary")?.focus();
+    }
+  }
+
+  return (
+    <details className="language-picker" ref={picker} onKeyDown={(event) => {
+      if (event.key === "Escape") close();
+    }}>
+      <summary aria-label={`${t("Change language", "Sprache ändern", "Cambiar idioma")} · ${localeNames[locale]}`}>
+        <Globe2 size={18} aria-hidden="true" />
+        {locale.toUpperCase()}
+        <ChevronDown size={14} aria-hidden="true" />
+      </summary>
+      <LanguageSwitch onClick={close} />
+    </details>
   );
 }
 
@@ -330,7 +377,14 @@ function LanguageSwitch({ onClick, tabIndex }: { onClick?: () => void; tabIndex?
   const location = useLocation();
   const destination = location.pathname + location.search + location.hash;
   return <div className="language-switch" role="group" aria-label={t("Language", "Sprache", "Idioma")}>
-    {locales.map((language) => <Link key={language} to={localizePath(destination, language)} lang={language} hrefLang={language} aria-current={locale === language ? "true" : undefined} aria-label={localeNames[language]} onClick={onClick} tabIndex={tabIndex}>{language.toUpperCase()}</Link>)}
+    {locales.map((language) => (
+      <Link key={language} to={localizePath(destination, language)} lang={language}
+        hrefLang={language} aria-current={locale === language ? "true" : undefined}
+        onClick={onClick} tabIndex={tabIndex}>
+        {localeNames[language]}
+        {locale === language && <Check size={16} aria-hidden="true" />}
+      </Link>
+    ))}
   </div>;
 }
 
@@ -339,9 +393,33 @@ function Footer() {
   return <footer className="site-footer">
     <div className="shell footer-grid">
       <div className="footer-brand"><Brand /><p>{t("Industrial expertise. Accountable delivery.", "Erfahrene Experten. Klare Verantwortung.", "Experiencia industrial. Compromiso con la ejecución.")}</p><p className="footer-cities">{t("European focus: London · Munich · Madrid", "Europäischer Fokus: London · München · Madrid", "Enfoque europeo: Londres · Múnich · Madrid")}</p></div>
-      <div><h3>{t("Explore", "Entdecken", "Explorar")}</h3>{primaryNavigation.map((item) => <Link key={item.href} to={path(item.href)}>{t(item.label, item.de, item.es)}</Link>)}</div>
-      <div><h3>{t("For professionals", "Für Experten", "Para profesionales")}</h3><Link to={path("/for-consultants")}>{t("Professional network", "Expertennetzwerk", "Red de profesionales")}</Link><Link to={path("/opportunities")}>{t("Opportunities", "Projektmöglichkeiten", "Oportunidades")}</Link><a href="https://portal.deepbridgeadvisory.com/login">{t("Consultant portal", "Expertenportal", "Portal de profesionales")} ↗</a><a href={siteConfig.linkedInUrl} rel="noreferrer" target="_blank">LinkedIn <span className="visually-hidden">{t("(opens in a new tab)", "(öffnet einen neuen Tab)", "(se abre en una pestaña nueva)")}</span> ↗</a></div>
-      <div><h3>{t("Get in touch", "Kontakt aufnehmen", "Contacte con nosotros")}</h3><a className="footer-email" href={`mailto:${company.contactEmail}`}>{company.contactEmail}</a><p>{t("Tell us what your project needs next.", "Sprechen wir über die nächsten Schritte für Ihr Projekt.", "Cuéntenos qué necesita su proyecto.")}</p><ContactFormLink className="footer-contact-link">{t("Discuss your project", "Projekt besprechen", "Hablemos de su proyecto")} →</ContactFormLink></div>
+      <div>
+        <h2>{t("Explore", "Entdecken", "Explorar")}</h2>
+        {primaryNavigation.filter(item => item.href !== "/for-consultants").map((item) => (
+          <Link key={item.href} to={path(item.href)}>{t(item.label, item.de, item.es)}</Link>
+        ))}
+        <Link to={path("/contact")}>{t("Contact", "Kontakt", "Contacto")}</Link>
+      </div>
+      <div>
+        <h2>{t("For professionals", "Für Experten", "Para profesionales")}</h2>
+        <Link to={path("/for-consultants")}>{t("Professional network", "Expertennetzwerk", "Red de profesionales")}</Link>
+        <Link to={path("/opportunities")}>{t("Opportunities", "Projektmöglichkeiten", "Oportunidades")}</Link>
+        <a href="https://portal.deepbridgeadvisory.com/login">
+          {t("Consultant portal", "Expertenportal", "Portal de profesionales")} <ArrowUpRight size={16} aria-hidden="true" />
+        </a>
+        <a href={siteConfig.linkedInUrl} rel="noreferrer" target="_blank">
+          LinkedIn <span className="visually-hidden">{t("(opens in a new tab)", "(öffnet einen neuen Tab)", "(se abre en una pestaña nueva)")}</span>
+          <ArrowUpRight size={16} aria-hidden="true" />
+        </a>
+      </div>
+      <div>
+        <h2>{t("Get in touch", "Kontakt aufnehmen", "Contacte con nosotros")}</h2>
+        <a className="footer-email" href={`mailto:${company.contactEmail}`}>{company.contactEmail}</a>
+        <p>{t("Tell us what your project needs next.", "Sprechen wir über die nächsten Schritte für Ihr Projekt.", "Cuéntenos qué necesita su proyecto.")}</p>
+        <ContactFormLink className="footer-contact-link">
+          {t("Discuss your project", "Projekt besprechen", "Hablemos de su proyecto")} <ArrowRight size={17} aria-hidden="true" />
+        </ContactFormLink>
+      </div>
     </div>
     <div className="shell footer-legal">
       <p>© {new Date().getFullYear()} {company.legalName}.<br />{t("Registered in England and Wales. Company no.", "Eingetragen in England und Wales. Registernummer", "Registrada en Inglaterra y Gales. Número de sociedad")} {company.companyNumber}.<br />{t("Registered office:", "Eingetragener Sitz:", "Domicilio social:")} {company.registeredOffice}.</p>

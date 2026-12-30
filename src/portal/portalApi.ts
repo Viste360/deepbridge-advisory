@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import type { NetworkRequest, NetworkResults } from "../../shared/network";
 import { safePortalNext } from "../../shared/portalRedirect";
 import type {
   Assignment,
@@ -669,6 +670,14 @@ export async function uploadManualSignedDocument(input: {
       contentSha256: await sha256(input.file),
     },
   );
+}
+
+export async function queryNetwork(request: NetworkRequest, signal?: AbortSignal) {
+  return apiRequest<NetworkResults | { ok: boolean }>("/api/admin/network", {
+    method: "POST",
+    body: JSON.stringify(request),
+    signal,
+  });
 }
 
 export async function listAdminConsultants(): Promise<AdminConsultant[]> {

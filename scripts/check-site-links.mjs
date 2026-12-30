@@ -51,7 +51,7 @@ function describe(tag) {
 export function assertRenderedContactRoutes(renderPage) {
   const requiredFields = {
     client: ["name", "company", "email", "projectLocation", "expertiseRequired", "message"],
-    consultant: ["name", "email", "currentLocation", "primaryExpertise", "languages", "availability"],
+    consultant: ["name", "email", "currentLocation", "primaryExpertise", "availability", "mode", "consent"],
     general: ["name", "email", "message"],
   };
   const errors = [];
@@ -66,6 +66,13 @@ export function assertRenderedContactRoutes(renderPage) {
       if (field("language")?.attrs.value !== locale) errors.push(`${route}: rendered the wrong form language`);
       for (const name of requiredFields[type]) {
         if (!field(name) || !("required" in field(name).attrs)) errors.push(`${route}: missing required field ${name}`);
+      }
+      if (type === "consultant") {
+        if (form?.attrs.action !== "/api/network") errors.push(`${route}: profile must go to the private API`);
+        if (field("consent")?.attrs.type !== "checkbox" || "checked" in (field("consent")?.attrs ?? {})) errors.push(`${route}: consent must be opt-in`);
+        for (const language of locales) {
+          if (!tags.some(tag => tag.name === "input" && tag.attrs.type === "checkbox" && tag.attrs.name === "languages" && tag.attrs.value === language)) errors.push(`${route}: missing working language ${language}`);
+        }
       }
       if (!tags.some((tag) => tag.name === "button" && tag.attrs.type === "submit")) errors.push(`${route}: missing submit button`);
       if (!tags.some((tag) => tag.name === "a" && tag.attrs.href === localizePath("/privacy", locale))) errors.push(`${route}: missing localized privacy link`);
