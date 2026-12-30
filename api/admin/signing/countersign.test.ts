@@ -144,7 +144,7 @@ describe("portal countersignature PDFs", () => {
     expect(countersignatureRecord).toContain(
       "London WC2H 9JQ, United Kingdom",
     );
-    await extracted.destroy();
+    await extracted.loadingTask.destroy();
 
     const finalHash = createHash("sha256").update(finalBytes).digest("hex");
     const certificateBytes = await createAuditCertificate({
@@ -166,6 +166,14 @@ describe("portal countersignature PDFs", () => {
     expect(certificateDocument.getTitle()).toBe(
       "DeepBridge electronic signing audit certificate",
     );
+  });
+
+  it("can finish a signature search with no match and reopen the same PDF", async () => {
+    const source = await PDFDocument.create();
+    source.addPage();
+    const bytes = await source.save();
+    await expect(locateDeepBridgeSignatureBlock(bytes)).resolves.toBeNull();
+    await expect(locateDeepBridgeSignatureBlock(bytes)).resolves.toBeNull();
   });
 
   it("uses the appended record when the source has no readable execution block", async () => {
