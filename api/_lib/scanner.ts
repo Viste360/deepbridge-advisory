@@ -25,7 +25,7 @@ export function scannerConfigured() {
   );
 }
 
-export async function requestMalwareScan(scan: ScanRequest) {
+export async function requestMalwareScan(scan: ScanRequest, timeoutMs = 285_000) {
   const serviceUrl = process.env.MALWARE_SCAN_SERVICE_URL?.trim();
   const triggerSecret = process.env.MALWARE_SCAN_TRIGGER_SECRET?.trim();
   if (!scannerConfigured() || !serviceUrl || !triggerSecret) {
@@ -36,7 +36,7 @@ export async function requestMalwareScan(scan: ScanRequest) {
   }
 
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 285_000);
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const response = await fetch(`${serviceUrl.replace(/\/+$/, "")}/scan`, {
       method: "POST",

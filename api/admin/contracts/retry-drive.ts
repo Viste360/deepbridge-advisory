@@ -39,12 +39,15 @@ export default async function handler(
     const { data: version, error } = await admin
       .from("contract_versions")
       .select(
-        "id, contract_id, version_label, source_storage_path, final_storage_path, certificate_storage_path, malware_scan_status, final_scan_status, certificate_scan_status, drive_source_file_id, drive_final_file_id, drive_certificate_file_id, contracts!inner(reference, title, assignment_id, counterparty_organisation_id)",
+        "id, contract_id, version_label, source_storage_path, pending_final_storage_path, pending_certificate_storage_path, final_storage_path, certificate_storage_path, malware_scan_status, final_scan_status, certificate_scan_status, drive_source_file_id, drive_final_file_id, drive_certificate_file_id, contracts!inner(reference, title, assignment_id, counterparty_organisation_id)",
       )
       .eq("id", versionId)
       .single();
     if (error || !version)
       throw new PortalHttpError(404, "Contract version not found.");
+    if ((version.pending_final_storage_path && !version.final_storage_path) ||
+        (version.pending_certificate_storage_path && !version.certificate_storage_path))
+      throw new PortalHttpError(409, "Wait for the signed pack to pass both scans.");
     const contract = Array.isArray(version.contracts)
       ? version.contracts[0]
       : version.contracts;
