@@ -106,6 +106,7 @@ export interface AdminContract {
     finalAvailable: boolean;
     certificateAvailable: boolean;
     intermediateAvailable: boolean;
+    signedPackState: "scanning" | "retry" | "blocked" | null;
     signatureEvents: Array<{
       id: string;
       contractPartyId: string;
@@ -885,6 +886,9 @@ export async function listAdminContracts(): Promise<{
           finalAvailable: Boolean(version.final_storage_path),
           certificateAvailable: Boolean(version.certificate_storage_path),
           intermediateAvailable: Boolean(version.intermediate_storage_path),
+          signedPackState: version.signed_pack_state === "scanning" ||
+            version.signed_pack_state === "retry" || version.signed_pack_state === "blocked"
+            ? version.signed_pack_state : null,
           signatureEvents: records(version.contract_signature_events)
             .map((event) => ({
               id: text(event.id),
@@ -1032,6 +1036,12 @@ export async function uploadAdminContract(input: {
   );
 }
 
+export async function retrySignedPackScan(contractId: string, versionId: string) {
+  return post<{ status: string }>("/api/admin/contracts/signing-upload-finalize", {
+    contractId, versionId, retry: true,
+  });
+}
+
 export async function uploadAdminContractSignedPack(input: {
   contractId: string;
   versionId: string;
@@ -1072,15 +1082,31 @@ export async function uploadAdminContractSignedPack(input: {
     onProgress: input.onProgress,
   });
   input.onProgress?.({ phase: "finalising", percent: 100 });
-  return post<{ status: string }>(
-    "/api/admin/contracts/signing-upload-finalize",
-    {
-      contractId: input.contractId,
-      versionId: input.versionId,
-      finalPath: upload.final.path,
-      certificatePath: upload.certificate.path,
-    },
-  );
+  try {
+    return await post<{ status: string }>(
+      "/api/admin/contracts/signing-upload-finalize",
+      {
+        contractId: input.contractId,
+        versionId: input.versionId,
+        finalPath: upload.final.path,
+        certificatePath: upload.certificate.path,
+      },
+    );
+  } catch (error) {
+    // The final response may be lost after the portal accepted both PDFs.
+    // Reconcile against the specific version before offering another upload.
+    const latest = await listAdminContracts().catch(() => null);
+    const contract = latest?.contracts.find(item => item.id === input.contractId);
+    const version = contract?.versions[0];
+    if (version?.id === input.versionId && version.signedPackState) {
+      return { status: version.signedPackState === "retry" ? "scan_retry_needed"
+        : version.signedPackState === "blocked" ? "blocked" : "security_review" };
+    }
+    if (version?.id === input.versionId && version.finalAvailable &&
+        version.certificateAvailable && contract?.status === "completed")
+      return { status: "completed" };
+    throw error;
+  }
 }
 
 async function uploadSignedStorageFile(input: {

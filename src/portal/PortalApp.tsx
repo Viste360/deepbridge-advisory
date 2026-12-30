@@ -26,6 +26,7 @@ import {
   portalPostLoginPath,
   safePortalNext,
 } from "../../shared/portalRedirect";
+import { contractNeedsRefresh, contractProgress, packResultMessage } from "./contractProgress";
 import { NetworkPage } from "./NetworkPage";
 import { TimesheetsPage } from "./timesheets/TimesheetsPage";
 import {
@@ -57,6 +58,7 @@ import {
   retryAdminContractDriveArchive,
   retryAdminContractSecurityScan,
   retrySigningSecurityScan,
+  retrySignedPackScan,
   reviewComplianceSubmission,
   saveAdminOrganisation,
   saveAdminAssignment,
@@ -1994,18 +1996,6 @@ const contractTypeLabels: Record<AdminContract["contractType"], string> = {
   other: "Other",
 };
 
-const contractStatusLabels: Record<string, string> = {
-  draft: "Draft",
-  security_review: "Security scan",
-  ready_to_sign: "Ready to sign",
-  out_for_signature: "Out for signature",
-  partially_signed: "Signed pack scanning",
-  completed: "Completed",
-  blocked: "Blocked",
-  superseded: "Superseded",
-  archived: "Archived",
-};
-
 function demoOrganisations(): AdminOrganisation[] {
   return [
     {
@@ -2429,6 +2419,37 @@ function AdminOrganisationDialog({
   );
 }
 
+function SignedPackRetry({
+  contract, busyId, setBusyId, setMessage, refresh,
+}: {
+  contract: AdminContract;
+  busyId: string;
+  setBusyId: (value: string) => void;
+  setMessage: (value: string) => void;
+  refresh: () => Promise<void>;
+}) {
+  const version = contract.versions[0];
+  if (version?.signedPackState !== "retry") return null;
+  const id = `${version.id}-pack`;
+  async function retry() {
+    setBusyId(id);
+    try {
+      const result = await retrySignedPackScan(contract.id, version.id);
+      setMessage(packResultMessage(contract.reference, result.status));
+      await refresh();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "The signed pack scan could not restart.");
+    } finally {
+      setBusyId("");
+    }
+  }
+  return (
+    <button type="button" className="portal-table-primary-action" disabled={Boolean(busyId)} onClick={() => void retry()}>
+      {busyId === id ? "Scanning saved PDFs…" : "Retry signed pack scan"}
+    </button>
+  );
+}
+
 function contractPipeline(
   contract: AdminContract,
   driveConfigured: boolean,
@@ -2436,7 +2457,9 @@ function contractPipeline(
   const version = contract.versions[0];
   const sourceClean = version?.scanStatus === "clean";
   const signed = Boolean(version?.finalAvailable && version?.certificateAvailable);
+  const pack = version?.signedPackState;
   const isBlocked =
+    pack === "blocked" || pack === "retry" ||
     contract.status === "blocked" ||
     version?.scanStatus === "failed" ||
     version?.scanStatus === "infected";
@@ -2451,10 +2474,10 @@ function contractPipeline(
       state: version ? "complete" : "waiting",
     },
     {
-      label: "File safety",
+      label: pack ? "Signed pack safety" : "File safety",
       state: isBlocked
         ? "blocked"
-        : sourceClean
+        : sourceClean && !pack
           ? "complete"
           : version
             ? "current"
@@ -2462,7 +2485,7 @@ function contractPipeline(
     },
     {
       label: driveConfigured ? "Drive archive" : "Drive setup",
-      state: !sourceClean
+      state: !sourceClean || pack
         ? "waiting"
         : !driveConfigured
           ? "current"
@@ -2575,18 +2598,7 @@ function AdminContractsPage() {
   }, [contracts, requestedContractAction, requestedContractId]);
 
   useEffect(() => {
-    if (
-      demo ||
-      !contracts.some((contract) => {
-        const version = contract.versions[0];
-        return (
-          contract.status === "security_review" ||
-          contract.status === "partially_signed" ||
-          version?.driveSyncStatus === "pending"
-        );
-      })
-    )
-      return;
+    if (demo || !contracts.some(contractNeedsRefresh)) return;
     const timer = window.setInterval(() => void refresh(), 8_000);
     return () => window.clearInterval(timer);
   }, [contracts, demo, refresh]);
@@ -2805,6 +2817,7 @@ function AdminContractsPage() {
       <section className="portal-contract-list">
         {contracts.map((contract) => {
           const version = contract.versions[0];
+          const progress = contractProgress(contract);
           const removable =
             version &&
             !version.locked &&
@@ -2831,21 +2844,21 @@ function AdminContractsPage() {
                   }`}
                 >
                   <span aria-hidden="true" />
-                  {contract.contractType === "intercompany" &&
-                  contract.status === "partially_signed"
-                    ? "First signature complete"
-                    : contractStatusLabels[contract.status] || contract.status}
+                  {progress.label}
                 </span>
               </header>
               <div className="portal-contract-meta">
                 <span>{contractTypeLabels[contract.contractType]}</span>
                 <span>Version {version?.versionLabel || "—"}</span>
                 <span>
-                  {contract.requiresSignature
-                    ? contract.contractType === "intercompany"
-                      ? "Two portal signatures"
-                      : "Signature required"
-                    : "No signature required"}
+                  {progress.pack || (contract.contractType === "intercompany" &&
+                    version?.finalAvailable && !version.signatureEvents.length)
+                    ? "Externally signed pack"
+                    : !contract.requiresSignature
+                      ? "No signature required"
+                      : contract.contractType === "intercompany"
+                        ? "Two portal signatures"
+                        : "Signature required"}
                 </span>
                 {contract.effectiveDate ? (
                   <span>Effective {contract.effectiveDate}</span>
@@ -2857,7 +2870,8 @@ function AdminContractsPage() {
                 ) : (
                   <span>Contract library · no project</span>
                 )}
-                {version ? <span>File check: {version.scanStatus}</span> : null}
+                {version ? <span>Source PDF · {version.scanStatus}</span> : null}
+                {progress.pack ? <span>{progress.detail}</span> : null}
               </div>
               <ol className="portal-contract-pipeline" aria-label="Contract progress">
                 {contractPipeline(contract, driveConfigured).map((step) => (
@@ -2918,11 +2932,8 @@ function AdminContractsPage() {
                     Mark sent for signature
                   </button>
                 ) : null}
-                {version?.scanStatus === "clean" &&
-                contract.requiresSignature &&
-                ["ready_to_sign", "out_for_signature", "partially_signed"].includes(
-                  contract.status,
-                ) ? (
+                <SignedPackRetry contract={contract} busyId={busyId} setBusyId={setBusyId} setMessage={setMessage} refresh={refresh} />
+                {progress.canSign ? (
                   <button
                     type="button"
                     className="portal-table-primary-action"
@@ -2936,11 +2947,7 @@ function AdminContractsPage() {
                       : "Review & countersign"}
                   </button>
                 ) : null}
-                {version?.scanStatus === "clean" &&
-                contract.requiresSignature &&
-                ["ready_to_sign", "out_for_signature", "partially_signed"].includes(
-                  contract.status,
-                ) ? (
+                {progress.canSign ? (
                   <button
                     type="button"
                     className="portal-table-primary-action"
@@ -2968,7 +2975,7 @@ function AdminContractsPage() {
                     Download audit certificate
                   </button>
                 ) : null}
-                {driveConfigured &&
+                {driveConfigured && !progress.pack &&
                 version?.scanStatus === "clean" &&
                 version.driveSyncStatus !== "synced" ? (
                   <button
@@ -2991,7 +2998,7 @@ function AdminContractsPage() {
                     Remove quarantined upload
                   </button>
                 ) : null}
-                {contract.status !== "completed" ? (
+                {contract.status !== "completed" && progress.pack !== "scanning" ? (
                   <button
                     type="button"
                     onClick={() => setDetailsTarget(contract)}
@@ -3000,7 +3007,7 @@ function AdminContractsPage() {
                     Correct project &amp; counterparty
                   </button>
                 ) : null}
-                {version?.locked ? (
+                {version?.locked && progress.pack !== "scanning" ? (
                   <button
                     type="button"
                     onClick={() => {
@@ -3084,11 +3091,9 @@ function AdminContractsPage() {
           contract={signedTarget}
           demo={demo}
           onClose={() => setSignedTarget(null)}
-          onUploaded={async () => {
+          onUploaded={async (status) => {
             setSignedTarget(null);
-            setMessage(
-              `${signedTarget.reference} signed pack uploaded. Both PDFs are being scanned before completion.`,
-            );
+            setMessage(packResultMessage(signedTarget.reference, status));
             await refresh();
           }}
         />
@@ -3592,7 +3597,7 @@ function AdminContractSignedPackDialog({
   contract: AdminContract;
   demo: boolean;
   onClose: () => void;
-  onUploaded: () => Promise<void>;
+  onUploaded: (status: string) => Promise<void>;
 }) {
   const version = contract.versions[0];
   const [finalPdf, setFinalPdf] = useState<File | null>(null);
@@ -3608,15 +3613,16 @@ function AdminContractSignedPackDialog({
     setError("");
     setProgress({ phase: "preparing", percent: 0 });
     try {
-      if (!demo)
-        await uploadAdminContractSignedPack({
-          contractId: contract.id,
-          versionId: version.id,
-          finalPdf,
-          certificatePdf,
-          onProgress: setProgress,
-        });
-      await onUploaded();
+      const result = demo
+        ? { status: "completed" }
+        : await uploadAdminContractSignedPack({
+            contractId: contract.id,
+            versionId: version.id,
+            finalPdf,
+            certificatePdf,
+            onProgress: setProgress,
+          });
+      await onUploaded(result.status);
     } catch (uploadError) {
       setError(
         uploadError instanceof Error
@@ -3673,7 +3679,11 @@ function AdminContractSignedPackDialog({
               }
             />
           </label>
-          {progress ? <UploadProgressIndicator progress={progress} /> : null}
+          {progress?.phase === "finalising" ? (
+            <p className="portal-form-message neutral" role="status">
+              Both PDFs uploaded. Checking the signed document and audit trail in turn.
+            </p>
+          ) : progress ? <UploadProgressIndicator progress={progress} /> : null}
           {error ? (
             <p className="portal-form-message error" role="alert">
               {error}
@@ -6003,16 +6013,7 @@ function AdminSigningPage() {
         (item.finalScanStatus === "pending" ||
           item.certificateScanStatus === "pending")),
   );
-  const contractScanPending = visibleContracts.some((contract) => {
-    const version = contract.versions[0];
-    return (
-      contract.status === "security_review" ||
-      contract.status === "partially_signed" ||
-      version?.scanStatus === "pending" ||
-      version?.finalScanStatus === "pending" ||
-      version?.certificateScanStatus === "pending"
-    );
-  });
+  const contractScanPending = visibleContracts.some(contractNeedsRefresh);
 
   useEffect(() => {
     if (demo || (!signingScanPending && !contractScanPending)) return;
@@ -6538,11 +6539,8 @@ function AdminSigningPage() {
           <tbody>
             {visibleContracts.map((contract) => {
               const version = contract.versions[0];
-              const readyToCountersign =
-                version?.scanStatus === "clean" &&
-                ["ready_to_sign", "out_for_signature", "partially_signed"].includes(
-                  contract.status,
-                );
+              const progress = contractProgress(contract);
+              const readyToCountersign = progress.canSign;
               return (
                 <tr key={`contract-signing-${contract.id}`}>
                   <td>
@@ -6554,22 +6552,8 @@ function AdminSigningPage() {
                     <span>{contract.reference} · Version {version?.versionLabel || "—"}</span>
                   </td>
                   <td>
-                    <strong>
-                      {contract.contractType === "intercompany" &&
-                      contract.status === "partially_signed"
-                        ? "First signature complete"
-                        : contractStatusLabels[contract.status] ||
-                          contract.status.replaceAll("_", " ")}
-                    </strong>
-                    <span>
-                      {contract.requiresSignature
-                        ? contract.contractType === "intercompany"
-                          ? version?.signatureEvents.length
-                            ? `${contract.counterparty.name} countersignature required`
-                            : `${contract.owner.name} signature required`
-                          : "DeepBridge signature required"
-                        : "No signature required"}
-                    </span>
+                    <strong>{progress.label}</strong>
+                    <span>{progress.detail}</span>
                   </td>
                   <td>
                     <strong>
@@ -6609,6 +6593,7 @@ function AdminSigningPage() {
                             : "Review source"}
                         </button>
                       ) : null}
+                      <SignedPackRetry contract={contract} busyId={busyId} setBusyId={setBusyId} setMessage={setMessage} refresh={refreshItems} />
                       {readyToCountersign ? (
                         <button
                           type="button"
@@ -6657,7 +6642,7 @@ function AdminSigningPage() {
                       >
                         Remove from active lists
                       </button>
-                      {!readyToCountersign && !version?.finalAvailable ? (
+                      {!readyToCountersign && !version?.finalAvailable && !progress.pack ? (
                         <Link to="/admin/contracts">Resolve in Contracts</Link>
                       ) : null}
                     </div>

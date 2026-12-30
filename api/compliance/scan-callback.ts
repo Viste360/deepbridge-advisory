@@ -1,4 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
+import { publishContractPack } from "../_lib/contractPack.js";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import {
   getSupabaseAdmin,
@@ -101,6 +102,8 @@ export default async function handler(
     }
 
     if (objectType === "contract_artifact") {
+      if (body.artifactKind !== "final" && body.artifactKind !== "certificate")
+        throw new PortalHttpError(400, "Invalid contract file kind.");
       const statusColumn =
         artifactKind === "certificate"
           ? "certificate_scan_status"
@@ -113,12 +116,21 @@ export default async function handler(
         .from("contract_versions")
         .update({ [statusColumn]: status, updated_at: now })
         .eq("id", objectId)
+        .eq(statusColumn, "pending")
+        .eq("malware_scan_status", "clean")
+        .not("locked_at", "is", null)
+        .not("pending_final_storage_path", "is", null)
+        .not("pending_certificate_storage_path", "is", null)
+        .is("final_storage_path", null)
+        .is("certificate_storage_path", null)
+        .is("superseded_at", null)
         .select(
           "id, contract_id, version_label, pending_final_storage_path, pending_certificate_storage_path, final_scan_status, certificate_scan_status, drive_source_file_id, drive_final_file_id, drive_certificate_file_id, contracts!inner(reference, title, requires_signature, assignment:assignments(programme, title), counterparty:organisations!contracts_counterparty_organisation_id_fkey(legal_name, trading_name))",
         )
-        .single();
-      if (versionError || !version)
-        throw new PortalHttpError(404, "Contract artifact not found.");
+        .maybeSingle();
+      if (versionError) throw versionError;
+      // The scanner may retry a callback if the first response was lost.
+      if (!version) return json(response, 200, { received: true });
       const contract = Array.isArray(version.contracts)
         ? version.contracts[0]
         : version.contracts;
@@ -139,10 +151,11 @@ export default async function handler(
         artifactKind === "certificate"
           ? version.pending_certificate_storage_path
           : version.pending_final_storage_path;
-      let driveFileId: string | null = null;
+      let driveFileId: string | null = version[driveColumn] || null;
       let driveFailed = false;
       if (
         status === "clean" &&
+        !driveFileId &&
         storagePath &&
         googleDriveArchiveConfigured()
       ) {
@@ -178,64 +191,14 @@ export default async function handler(
           .eq("id", version.id);
         if (driveUpdateError) throw driveUpdateError;
       }
-      const finalStatus =
-        artifactKind === "final" ? status : version.final_scan_status;
-      const certificateStatus =
-        artifactKind === "certificate"
-          ? status
-          : version.certificate_scan_status;
-      const finalDriveId =
-        artifactKind === "final" && driveFileId
-          ? driveFileId
-          : version.drive_final_file_id;
-      const certificateDriveId =
-        artifactKind === "certificate" && driveFileId
-          ? driveFileId
-          : version.drive_certificate_file_id;
-      if (
-        finalStatus === "clean" &&
-        certificateStatus === "clean" &&
-        version.pending_final_storage_path &&
-        version.pending_certificate_storage_path
-      ) {
-        const driveConfigured = googleDriveArchiveConfigured();
-        const [versionUpdate, contractUpdate] = await Promise.all([
-          admin
-            .from("contract_versions")
-            .update({
-              final_storage_path: version.pending_final_storage_path,
-              certificate_storage_path:
-                version.pending_certificate_storage_path,
-              signed_at: now,
-              drive_sync_status: driveConfigured
-                ? finalDriveId && certificateDriveId && version.drive_source_file_id
-                  ? "synced"
-                  : driveFailed
-                    ? "failed"
-                    : "pending"
-                : "not_configured",
-              drive_synced_at:
-                driveConfigured &&
-                finalDriveId &&
-                certificateDriveId &&
-                version.drive_source_file_id
-                  ? now
-                  : null,
-              updated_at: now,
-            })
-            .eq("id", version.id),
-          admin
-            .from("contracts")
-            .update({ status: "completed", updated_at: now })
-            .eq("id", version.contract_id),
-        ]);
-        if (versionUpdate.error) throw versionUpdate.error;
-        if (contractUpdate.error) throw contractUpdate.error;
+      if (version.final_scan_status === "clean" && version.certificate_scan_status === "clean") {
+        await publishContractPack(admin, version.id);
       } else if (status !== "clean") {
         const { error: contractUpdateError } = await admin
           .from("contracts")
           .update({ status: "blocked", updated_at: now })
-          .eq("id", version.contract_id);
+          .eq("id", version.contract_id)
+          .in("status", ["security_review", "partially_signed"]);
         if (contractUpdateError) throw contractUpdateError;
       }
       await admin.from("audit_events").insert({

@@ -119,7 +119,7 @@ export default async function handler(
     const { data: version, error: versionError } = await admin
       .from("contract_versions")
       .select(
-        "id, contract_id, version_label, source_storage_path, content_sha256, malware_scan_status, locked_at, intermediate_storage_path, intermediate_content_sha256, final_storage_path",
+        "id, contract_id, version_label, source_storage_path, content_sha256, malware_scan_status, locked_at, intermediate_storage_path, intermediate_content_sha256, final_storage_path, pending_final_storage_path, pending_certificate_storage_path",
       )
       .eq("id", versionId)
       .eq("contract_id", contractId)
@@ -131,6 +131,8 @@ export default async function handler(
         409,
         "The source contract must pass security review before signing.",
       );
+    if (version.pending_final_storage_path || version.pending_certificate_storage_path)
+      throw new PortalHttpError(409, "This version already has a signed pack.");
     if (version.final_storage_path)
       throw new PortalHttpError(409, "This contract version is already executed.");
 
