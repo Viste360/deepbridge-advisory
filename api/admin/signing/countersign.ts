@@ -396,12 +396,13 @@ export async function locateDeepBridgeSignatureBlock(
   sourceBytes: Uint8Array,
 ): Promise<SignatureBlockPlacement | null> {
   const { getDocument } = await loadPdfJs();
-  const source = await getDocument({
+  const loadingTask = getDocument({
     data: sourceBytes.slice(),
     useSystemFonts: true,
-  }).promise;
+  });
 
   try {
+    const source = await loadingTask.promise;
     for (let pageNumber = source.numPages; pageNumber >= 1; pageNumber -= 1) {
       const page = await source.getPage(pageNumber);
       const viewport = page.getViewport({ scale: 1 });
@@ -454,7 +455,7 @@ export async function locateDeepBridgeSignatureBlock(
     }
     return null;
   } finally {
-    await source.destroy();
+    await loadingTask.destroy();
   }
 }
 

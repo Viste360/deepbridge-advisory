@@ -86,6 +86,7 @@ import {
   type UploadProgress,
   type ManualPdfPlacement,
 } from "./portalApi";
+import type { PDFDocumentLoadingTask, PDFWorker } from "pdfjs-dist";
 import PdfWorker from "pdfjs-dist/build/pdf.worker.mjs?worker";
 
 const googleSignInEnabled =
@@ -6932,7 +6933,7 @@ async function typedSignatureImage(name: string) {
   return canvas.toDataURL("image/png");
 }
 
-let sharedPdfPreviewWorker: Worker | null = null;
+let sharedPdfPreviewWorker: PDFWorker | null = null;
 
 function initialManualPdfPlacement(title: string): ManualPdfPlacement {
   if (title.toLowerCase().includes("professional consultant charter")) {
@@ -6981,15 +6982,17 @@ function PdfPlacementEditor({
 
   useEffect(() => {
     let active = true;
-    let pdfDocument: { destroy: () => Promise<void> } | undefined;
+    let loadingTask: PDFDocumentLoadingTask | undefined;
     void import("pdfjs-dist")
       .then(async (pdfjs) => {
-        if (!sharedPdfPreviewWorker)
-          sharedPdfPreviewWorker = new PdfWorker();
-        pdfjs.GlobalWorkerOptions.workerPort = sharedPdfPreviewWorker;
-        const loadingTask = pdfjs.getDocument({ data: bytes.slice() });
+        if (!active) return;
+        // Keep the worker alive across page changes while each task owns its document.
+        sharedPdfPreviewWorker ??= pdfjs.PDFWorker.create({ port: new PdfWorker() });
+        loadingTask = pdfjs.getDocument({
+          data: bytes.slice(),
+          worker: sharedPdfPreviewWorker,
+        });
         const loaded = await loadingTask.promise;
-        pdfDocument = loaded;
         if (!active) return;
         setPageCount(loaded.numPages);
         if (!initialPageChosen.current) {
@@ -7032,7 +7035,7 @@ function PdfPlacementEditor({
       });
     return () => {
       active = false;
-      if (pdfDocument) void pdfDocument.destroy();
+      void loadingTask?.destroy();
     };
   }, [bytes, onPageChange, placement.pageIndex]);
 
