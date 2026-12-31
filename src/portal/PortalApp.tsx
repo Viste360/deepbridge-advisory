@@ -1463,6 +1463,9 @@ function CompliancePage() {
             </p>
             <h2>{requirement.title}</h2>
             <p>{requirement.description}</p>
+            {requirement.status === "uploaded" && requirement.scanStatus === "pending" ? (
+              <p role="status">Security check pending. You can upload the next document while you wait.</p>
+            ) : null}
             <dl className="portal-mini-list">
               {requirement.uploadedAt ? (
                 <div>
@@ -8260,6 +8263,25 @@ export function PortalApp() {
       unsubscribe();
     };
   }, []);
+
+  // Keep the checklist current while private uploads wait for a scan.
+  // Discard a poll if the user signs out, navigates or refreshes in between.
+  useEffect(() => {
+    if (demo || !session || !location.pathname.endsWith("/compliance") ||
+        !snapshot?.compliance.some(item => item.status === "uploaded" && item.scanStatus === "pending")) return;
+    let active = true;
+    let timer: number;
+    const poll = async () => {
+      try {
+        const next = await loadPortalSnapshot(session.user.id);
+        if (active) setSnapshot(next);
+      } catch {
+        if (active) timer = window.setTimeout(poll, 15_000);
+      }
+    };
+    timer = window.setTimeout(poll, 10_000);
+    return () => { active = false; window.clearTimeout(timer); };
+  }, [demo, session, snapshot, location.pathname]);
 
   function enterDemoRole(role: PortalRole) {
     setDemoRole(role);

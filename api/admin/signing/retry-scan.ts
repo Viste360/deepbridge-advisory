@@ -223,17 +223,16 @@ export default async function handler(
     });
 
     try {
-      await Promise.all(
-        artifacts.map((artifact) =>
-          requestMalwareScan({
-            objectType: "signature_artifact",
-            objectId: envelope.id,
-            artifactKind: artifact.kind,
-            bucket: "signed-documents",
-            storagePath: artifact.path,
-          }),
-        ),
-      );
+      const deadline = Date.now() + 265_000;
+      for (const artifact of artifacts) {
+        await requestMalwareScan({
+          objectType: "signature_artifact",
+          objectId: envelope.id,
+          artifactKind: artifact.kind,
+          bucket: "signed-documents",
+          storagePath: artifact.path,
+        }, deadline - Date.now());
+      }
     } catch (scanError) {
       await admin
         .from("signature_envelopes")
