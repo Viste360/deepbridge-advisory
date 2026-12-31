@@ -26,7 +26,10 @@ export default async function handler(request: IncomingMessage, response: Server
       .select(timesheetSelection).maybeSingle();
     if (result.error) handleTimesheetDatabaseError(result.error);
     if (!result.data) throw timesheetConflict();
-    return json(response, 200, { timesheet: toTimesheet(result.data as TimesheetRow) });
+    const timesheet = toTimesheet(result.data as TimesheetRow);
+    return json(response, 200, { timesheet: {
+      ...timesheet, driveStatus: timesheet.status === "approved" ? "pending" : undefined,
+    } });
   } catch (error) {
     return handleApiError(response, error);
   }

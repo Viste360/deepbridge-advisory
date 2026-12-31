@@ -77,7 +77,7 @@ export async function publishContractPack(admin: Admin, id: string) {
         ? "not_configured"
         : synced
           ? "synced"
-          : "failed",
+          : "pending",
       drive_synced_at: synced ? now : null,
       updated_at: now,
     })

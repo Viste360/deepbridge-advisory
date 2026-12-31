@@ -1,4 +1,5 @@
-export type TimesheetStatus = "draft" | "submitted" | "approved" | "returned";
+import { timesheetsCsv, type TimesheetStatus } from "../../../shared/timesheetCsv";
+export { timesheetsCsv, statusLabels, type TimesheetStatus } from "../../../shared/timesheetCsv";
 
 export interface TimesheetEntry {
   date: string;
@@ -23,6 +24,7 @@ export interface Timesheet {
   entries: TimesheetEntry[];
   totalHours: number;
   status: TimesheetStatus;
+  driveStatus?: "pending" | "synced" | "retry";
   reviewNote: string;
   submittedAt: string | null;
   reviewedAt: string | null;
@@ -34,13 +36,6 @@ export interface TimesheetList {
   timesheets: Timesheet[];
   assignments: TimesheetAssignment[];
 }
-
-export const statusLabels: Record<TimesheetStatus, string> = {
-  draft: "Draft",
-  submitted: "Awaiting review",
-  approved: "Approved",
-  returned: "Changes requested",
-};
 
 export function localDate(date = new Date()) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
@@ -78,23 +73,6 @@ export function weekLabel(date: string) {
 
 export function totalHours(entries: TimesheetEntry[]) {
   return Math.round(entries.reduce((sum, entry) => sum + Math.round(entry.hours * 100), 0)) / 100;
-}
-
-// Spreadsheet programs must treat user-entered text as text, including formulas.
-function csvCell(value: string | number) {
-  const text = String(value);
-  const safe = /^[\s]*[=+@-]|^[\t\r\n]/.test(text) ? `'${text}` : text;
-  return `"${safe.replaceAll('"', '""')}"`;
-}
-
-export function timesheetsCsv(timesheets: Timesheet[]) {
-  const rows: Array<Array<string | number>> = [["Consultant", "Project", "Week commencing", "Date", "Hours", "Work notes", "Status", "Review note"]];
-  for (const sheet of timesheets) {
-    for (const entry of sheet.entries) {
-      rows.push([sheet.consultantName, sheet.assignmentTitle, sheet.weekStart, entry.date, entry.hours, entry.notes, statusLabels[sheet.status], sheet.reviewNote]);
-    }
-  }
-  return `\uFEFF${rows.map((row) => row.map(csvCell).join(",")).join("\r\n")}\r\n`;
 }
 
 export function downloadTimesheets(timesheets: Timesheet[]) {

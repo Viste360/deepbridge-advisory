@@ -1,4 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { driveStatuses } from "../../_lib/driveStatus.js";
 import {
   getSupabaseAdmin,
   handleApiError,
@@ -84,6 +85,7 @@ export default async function handler(
         );
     }
 
+    const archive = await driveStatuses(admin, "agreement", envelopeIds);
     const items = (assigned ?? []).map((item) => {
       const version = Array.isArray(item.document_versions)
         ? item.document_versions[0]
@@ -106,6 +108,7 @@ export default async function handler(
         envelope: latestEnvelope
           ? {
               ...latestEnvelope,
+              drive_status: archive.get(String(latestEnvelope.id)),
               portal_generated: portalGeneratedEnvelopeIds.has(
                 String(latestEnvelope.id),
               ),
