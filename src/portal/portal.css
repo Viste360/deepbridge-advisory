@@ -2182,6 +2182,11 @@
   gap: 18px;
 }
 
+.portal-review-heading,
+.portal-review-list dd {
+  overflow-wrap: anywhere;
+}
+
 .portal-review-list .portal-panel > p:not(.portal-card-label) {
   color: var(--portal-muted);
   font-size: 0.75rem;
@@ -3000,6 +3005,7 @@
   display: grid;
   grid-template-columns: 32px minmax(0, 1fr);
   gap: 14px;
+  overflow-wrap: anywhere;
 }
 
 .portal-signing-steps > label {
@@ -3258,7 +3264,7 @@
 
   .portal-compliance-grid,
   .portal-review-list {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .portal-signing-workflow {
@@ -3364,6 +3370,20 @@
   .portal-detail-list > div {
     grid-template-columns: 1fr;
     gap: 4px;
+  }
+
+  .portal-review-heading {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .portal-review-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .portal-review-actions .portal-button {
+    padding-inline: 10px;
   }
 
   .portal-document-actions {
