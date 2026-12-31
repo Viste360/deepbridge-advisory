@@ -440,7 +440,8 @@ export async function loadPortalSnapshot(
     version: text(row.version_label),
     updatedAt: displayDate(row.updated_at),
     completedAt: displayDate(row.completed_at) || undefined,
-    certificateAvailable: bool(row.certificate_storage_path),
+    certificateAvailable:
+      row.status === "completed" && text(row.certificate_storage_path).trim() !== "",
     storagePath: text(row.final_storage_path) || undefined,
   }));
 
