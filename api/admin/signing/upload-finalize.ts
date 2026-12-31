@@ -125,22 +125,16 @@ export default async function handler(
     });
 
     try {
-      await Promise.all([
-        requestMalwareScan({
+      const deadline = Date.now() + 265_000;
+      for (const kind of ["final", "certificate"] as const) {
+        await requestMalwareScan({
           objectType: "signature_artifact",
           objectId: envelope.id,
-          artifactKind: "final",
+          artifactKind: kind,
           bucket: "signed-documents",
-          storagePath: finalPath,
-        }),
-        requestMalwareScan({
-          objectType: "signature_artifact",
-          objectId: envelope.id,
-          artifactKind: "certificate",
-          bucket: "signed-documents",
-          storagePath: certificatePath,
-        }),
-      ]);
+          storagePath: kind === "final" ? finalPath : certificatePath,
+        }, deadline - Date.now());
+      }
     } catch (scanError) {
       await admin
         .from("signature_envelopes")

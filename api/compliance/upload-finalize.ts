@@ -8,7 +8,6 @@ import {
   requestContext,
   requirePortalUser,
 } from "../_lib/server.js";
-import { requestMalwareScan } from "../_lib/scanner.js";
 
 const allowedMimeTypes = new Set([
   "application/pdf",
@@ -102,13 +101,7 @@ export default async function handler(
       ...requestContext(request),
     });
 
-    await requestMalwareScan({
-      objectType: "compliance_submission",
-      objectId: submission.id,
-      bucket: "consultant-compliance",
-      storagePath,
-    });
-
+    // The database queued this submission atomically. Review remains locked until the scan callback.
     return json(response, 201, {
       submissionId: submission.id,
       status: "pending_scan",

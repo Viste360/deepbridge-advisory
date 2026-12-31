@@ -3,9 +3,11 @@
   "cleanUrls": true,
   "trailingSlash": false,
   "crons": [
+    { "path": "/api/cron/evidence-scans", "schedule": "* * * * *" },
     { "path": "/api/cron/drive-archive", "schedule": "* * * * *" }
   ],
   "functions": {
+    "api/cron/evidence-scans.ts": { "maxDuration": 300 },
     "api/cron/drive-archive.ts": { "maxDuration": 300 },
     "api/admin/contracts/retry-drive.ts": { "maxDuration": 300 },
     "api/admin/documents/upload-finalize.ts": {
