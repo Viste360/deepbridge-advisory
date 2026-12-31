@@ -1,5 +1,6 @@
 import { ArrowDown, ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
+import { AutomotiveOpportunities } from "../components/AutomotiveOpportunities";
 import { RoleDirectory } from "../components/RoleDirectory";
 import { rolesById } from "../../shared/networkRoles";
 import { PageMeta } from "../components/SiteShell";
@@ -185,7 +186,7 @@ export function ConsultantsPage() {
           <p>{t("Share your expertise, location, languages and availability so we can consider your profile when a relevant requirement arises.", "Teilen Sie uns Ihre Expertise, Ihren Standort, Ihre Sprachen und Ihre Verfügbarkeit mit, damit wir Ihr Profil bei passenden Anfragen berücksichtigen können.", "Comparta su especialización, ubicación, idiomas y disponibilidad para que podamos tener en cuenta su perfil cuando surja una necesidad adecuada.")}</p>
           <div className="hero-actions">
             <ButtonLink to="/contact?type=consultant#contact-form">{t("Join the professional network", "Teil des Expertennetzwerks werden", "Únase a la red de profesionales")}</ButtonLink>
-            <ButtonLink to="/opportunities" variant="text">{t("Future projects", "Künftige Projekte", "Próximos proyectos")}</ButtonLink>
+            <ButtonLink to="/opportunities" variant="text">{t("Explore six automotive roles", "Sechs Projektrollen im Automobilbau", "Próximos proyectos")}</ButtonLink>
           </div>
         </div>
       </section>
@@ -254,21 +255,25 @@ export function AboutPage() {
 }
 
 export function OpportunitiesPage() {
-  const { t } = useLocale();
+  const { locale } = useLocale();
   return (
     <>
       <PageMeta path="/opportunities" />
-      <PageHero
-        photo="terminal"
-        eyebrow={t("Future opportunities", "Künftige Projekte", "Próximos proyectos")}
-        title={t("Be considered for our next project.", "Für das nächste Projekt vormerken lassen.", "Cuente con nosotros para su próximo proyecto.")}
-        intro={t("We have no public vacancies today. We often approach specialists in our network directly, so you can introduce yourself even if your next availability is months away.", "Derzeit sind keine Projekte öffentlich ausgeschrieben. Wir sprechen Fachleute oft direkt an. Stellen Sie sich gerne schon jetzt vor, auch wenn Sie erst in einigen Monaten Zeit haben.", "Actualmente no hay vacantes publicadas. A menudo buscamos especialistas directamente en nuestra red. Presente su perfil aunque falten meses para que esté disponible.")}
-        aside={<ButtonLink to="/contact?type=consultant#contact-form">{t("Register your profile", "Profil anlegen", "Registrar mi perfil")}</ButtonLink>}
-      />
-      <RoleDirectory />
-      <div className="shell opportunity-note">
-        <Notice>{t("Joining the network does not guarantee an assignment or create an employment relationship. We discuss the scope, rate and location with you before any introduction.", "Die Aufnahme ins Netzwerk garantiert keinen Auftrag und begründet kein Arbeitsverhältnis. Vor einer Vorstellung klären wir mit Ihnen Umfang, Honorar und Einsatzort.", "El registro no garantiza un proyecto ni establece una relación laboral. Antes de presentarle a un cliente, acordamos el alcance, los honorarios y la ubicación.")}</Notice>
-      </div>
+      {locale === "es" ? (
+        <>
+          <PageHero
+            photo="terminal"
+            eyebrow="Próximos proyectos"
+            title="Cuente con nosotros para su próximo proyecto."
+            intro="Actualmente no hay vacantes publicadas. A menudo buscamos especialistas directamente en nuestra red. Presente su perfil aunque falten meses para que esté disponible."
+            aside={<ButtonLink to="/contact?type=consultant#contact-form">Registrar mi perfil</ButtonLink>}
+          />
+          <RoleDirectory />
+          <div className="shell opportunity-note">
+            <Notice>El registro no garantiza un proyecto ni establece una relación laboral. Antes de presentarle a un cliente, acordamos el alcance, los honorarios y la ubicación.</Notice>
+          </div>
+        </>
+      ) : <AutomotiveOpportunities locale={locale} />}
     </>
   );
 }

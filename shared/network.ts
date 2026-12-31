@@ -1,6 +1,7 @@
+import { opportunities, opportunitiesByRef } from "./opportunities.js";
 import { rolesById, type Language } from "./networkRoles.js";
 
-export const consentVersion = "network-1.0";
+export const consentVersion = "network-1.1";
 
 const choice = (id: string, en: string, de: string, es: string) => ({ id, en, de, es });
 export const availabilityOptions = [
@@ -29,6 +30,7 @@ export type Registration = {
   email: string;
   currentLocation: string;
   roles: string[];
+  opportunities: string[];
   otherRole: string;
   languages: string[];
   otherLanguages: string;
@@ -50,7 +52,7 @@ export type NetworkProfile = Omit<Registration, "consent"> & {
   expiresAt: string;
   shortlisted: boolean;
 };
-export type NetworkFilter = { query: string; role: string; language: string; availability: string; shortlisted: boolean; page: number };
+export type NetworkFilter = { query: string; role: string; opportunity: string; language: string; availability: string; shortlisted: boolean; page: number };
 export type NetworkRequest = ({ action: "search" } & NetworkFilter)
   | { action: "remove"; id: string }
   | { action: "shortlist"; id: string; selected: boolean };
@@ -64,13 +66,14 @@ const list = (value: unknown) => Array.isArray(value) && value.every(item => typ
 export function parseRegistration(input: Record<string, unknown>) {
   const language = input.language;
   const roles = list(input.roles);
+  const selected = input.opportunities === undefined ? [] : input.opportunities;
   const languages = list(input.languages);
   const profile: Registration = {
     language: language === "es" || language === "de" ? language : "en",
     name: text(input.name),
     email: text(input.email).toLowerCase(),
     currentLocation: text(input.currentLocation),
-    roles, languages,
+    roles, languages, opportunities: list(selected),
     otherRole: roles.includes("other") ? text(input.otherRole) : "",
     otherLanguages: languages.includes("other") ? text(input.otherLanguages) : "",
     availability: text(input.availability),
@@ -94,6 +97,8 @@ export function parseRegistration(input: Record<string, unknown>) {
       else profile.linkedin = url.origin + url.pathname;
     } catch { errors.linkedin = "url"; }
   }
+  if (!Array.isArray(selected) || selected.length > opportunities.length
+    || !selected.every(ref => typeof ref === "string" && opportunitiesByRef.has(ref))) errors.opportunities = "selection";
   if (!roles.length || roles.length > 3 || !roles.every(id => rolesById.has(id))) errors.roles = "selection";
   if (!languages.length || !languages.every(id => validChoice(workingLanguages, id))) errors.languages = "selection";
   if (roles.includes("other") && !profile.otherRole) errors.otherRole = "required";
@@ -111,12 +116,13 @@ export function parseRegistration(input: Record<string, unknown>) {
 export function parseNetworkRequest(input: Record<string, unknown>): NetworkRequest | null {
   const { action, id, selected } = input;
   if (action === "search") {
-    const { query, role, language, availability, shortlisted, page } = input;
+    const { query, role, opportunity = "", language, availability, shortlisted, page } = input;
     if (typeof query !== "string" || query.length > 120 || typeof role !== "string" || (role && !rolesById.has(role))
+      || typeof opportunity !== "string" || (opportunity && !opportunitiesByRef.has(opportunity))
       || typeof language !== "string" || (language && !validChoice(workingLanguages, language))
       || typeof availability !== "string" || (availability && !validChoice(availabilityOptions, availability))
       || typeof shortlisted !== "boolean" || typeof page !== "number" || !Number.isSafeInteger(page) || page < 0 || page > 100000) return null;
-    return { action, query: query.trim(), role, language, availability, shortlisted, page };
+    return { action, query: query.trim(), role, opportunity, language, availability, shortlisted, page };
   }
   if (typeof id !== "string" || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id)) return null;
   if (action === "remove") return { action, id };

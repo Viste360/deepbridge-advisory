@@ -1,20 +1,31 @@
-import { useRef, useState, type FormEvent } from "react";
+import { startTransition, useOptimistic, useRef, useState, type FormEvent } from "react";
 import { ArrowUpRight, CircleCheck, Plus, X } from "lucide-react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
   availabilityOptions, consentVersion, limits, modes, parseRegistration, workingLanguages,
   type FieldError, type ProfileErrors, type Registration,
 } from "../../shared/network";
 import { otherRole, roleGroups, rolesById } from "../../shared/networkRoles";
+import { opportunities, selectedOpportunities } from "../../shared/opportunities";
 import { company } from "../config/site";
 import { useLocale } from "../i18n";
 import { EnquiryChoice, type EnquiryType } from "./EnquiryChoice";
+import "./RegistrationOpportunities.css";
 
 export function RegistrationForm({ onTypeChange }: { onTypeChange: (type: EnquiryType) => void }) {
   const { t, path, locale } = useLocale();
   const [params] = useSearchParams();
+  const location = useLocation();
+  const navigate = useNavigate();
   const initialRole = rolesById.get(params.get("role") ?? "")?.id;
   const [roles, setRoles] = useState([initialRole ?? ""]);
+  const [submitted, setSubmitted] = useState<string[]>([]);
+  // Older links identify a specialism, not an expression of interest. Keep its
+  // related option first without moving a focused control when it is checked.
+  const [suggestion] = useState(() => !params.has("assignments")
+    ? opportunities.find(item => item.role === initialRole) : undefined);
+  const options = suggestion ? [suggestion, ...opportunities.filter(item => item !== suggestion)] : opportunities;
+  const [selected, setSelected] = useOptimistic(selectedOpportunities(params));
   const [otherLanguage, setOtherLanguage] = useState(false);
   const [errors, setErrors] = useState<ProfileErrors>({});
   const [state, setState] = useState<"idle" | "sending" | "success" | "error" | "limited">("idle");
@@ -23,11 +34,16 @@ export function RegistrationForm({ onTypeChange }: { onTypeChange: (type: Enquir
   const status = useRef<HTMLDivElement>(null);
   const errorSummary = useRef<HTMLDivElement>(null);
   const optional = t("(optional)", "(optional)", "(opcional)");
+  const references = (state === "success" ? submitted : selected).join(", ");
+  const updateLink = "mailto:" + company.privacyEmail + (references ? "?subject=" + encodeURIComponent(
+    t("Update my project interests", "Meine Projektinteressen ändern", "Actualizar mis proyectos de interés") + " — " + references,
+  ) : "");
   const labels = {
+    opportunities: t("Automotive project roles", "Projektrollen im Automobilbau", "Funciones del proyecto de automoción"),
     name: t("Full name", "Vor- und Nachname", "Nombre y apellidos"),
     email: t("Email", "E-Mail-Adresse", "Correo electrónico"),
     currentLocation: t("City and country", "Stadt und Land", "Ciudad y país"),
-    roles: t("Main role", "Hauptrolle", "Perfil principal"),
+    roles: t("Main specialism", "Hauptfachgebiet", "Especialidad principal"),
     otherRole: t("Your specialism", "Ihr Fachgebiet", "Su especialidad"),
     languages: t("Working languages", "Arbeitssprachen", "Idiomas de trabajo"),
     otherLanguages: t("Other languages", "Weitere Sprachen", "Otros idiomas"),
@@ -46,13 +62,15 @@ export function RegistrationForm({ onTypeChange }: { onTypeChange: (type: Enquir
     tooLong: t("Shorten this entry.", "Bitte kürzen.", "Reduzca el texto."),
   };
   const errorKeys = (Object.keys(labels) as Key[]).filter(key => errors[key]);
-  const errorText = (key: Key) => key === "consent"
-    ? t("Tick to join the network.", "Bitte bestätigen Sie den Beitritt.", "Marque la casilla para unirse.")
-    : messages[errors[key]!];
+  const errorText = (key: Key) => {
+    if (key === "consent") return t("Tick to join the network.", "Bitte bestätigen Sie den Beitritt.", "Marque la casilla para unirse.");
+    if (key === "opportunities") return t("Check your selection or leave all roles unticked.", "Prüfen Sie Ihre Auswahl oder lassen Sie alle Kästchen leer.", "Revise la selección o deje todas las casillas sin marcar.");
+    return messages[errors[key]!];
+  };
   const target = (key: Key) => key === "roles" ? "primaryExpertise" : key;
   function field(key: Key) {
     return {
-      id: target(key), name: target(key), required: key !== "linkedin" && key !== "message",
+      id: target(key), name: target(key), required: key !== "linkedin" && key !== "message" && key !== "opportunities",
       "aria-invalid": errors[key] ? true : undefined,
       "aria-describedby": errors[key] ? key + "-error" : undefined,
     };
@@ -71,12 +89,28 @@ export function RegistrationForm({ onTypeChange }: { onTypeChange: (type: Enquir
   function messageFocus() {
     window.requestAnimationFrame(() => status.current?.focus());
   }
+  function chooseOpportunity(reference: string, checked: boolean) {
+    // Language links reuse the current search string. Only the public references
+    // belong there. Keep all personal details and consent in the form.
+    const next = new URLSearchParams(params);
+    const choices = checked ? [...selected, reference] : selected.filter(item => item !== reference);
+    next.set("type", "consultant");
+    if (choices.length) next.set("assignments", choices.join(","));
+    else next.delete("assignments");
+    // Apply the native checkbox change immediately while the router transitions.
+    startTransition(() => {
+      setSelected(choices);
+      navigate({ pathname: location.pathname, search: next.toString(), hash: location.hash }, {
+        replace: true, preventScrollReset: true, state: { preserveScroll: true },
+      });
+    });
+  }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (sending.current) return;
     const data = new FormData(event.currentTarget);
     const input = {
-      ...Object.fromEntries(data), language: locale, roles: roles.filter(Boolean),
+      ...Object.fromEntries(data), language: locale, roles: roles.filter(Boolean), opportunities: data.getAll("opportunities"),
       languages: data.getAll("languages"), consent: data.get("consent") === "yes", consentVersion,
     };
     const { profile, errors: issues } = parseRegistration(input);
@@ -95,8 +129,10 @@ export function RegistrationForm({ onTypeChange }: { onTypeChange: (type: Enquir
         body: JSON.stringify({ ...profile, _gotcha: data.get("_gotcha") }), signal: AbortSignal.timeout(20000),
       });
       if (result.status === 429) setState("limited");
-      else if (result.status === 202 && (await result.json()).accepted === true) setState("success");
-      else setState("error");
+      else if (result.status === 202 && (await result.json()).accepted === true) {
+        setSubmitted(profile.opportunities);
+        setState("success");
+      } else setState("error");
     } catch { setState("error"); }
     finally {
       sending.current = false;
@@ -118,12 +154,20 @@ export function RegistrationForm({ onTypeChange }: { onTypeChange: (type: Enquir
       {state === "success" ? (
         <div className="form-status is-success" role="status" ref={status} tabIndex={-1}>
           <CircleCheck size={30} aria-hidden="true" />
-          <h2>{t("Thanks for getting in touch.", "Vielen Dank für Ihre Anmeldung.", "Gracias por registrarse.")}</h2>
+          <h2>{t("We’ve received your registration request.", "Ihre Anmeldung ist eingegangen.", "Hemos recibido su solicitud de registro.")}</h2>
+          {submitted.length > 0 && <>
+            <p>{t("You expressed interest in these project roles.", "Sie haben Interesse an diesen Projektrollen bekundet.", "Ha indicado interés en estas funciones del proyecto.")}</p>
+            <ul className="registration-interests">{opportunities.filter(item => submitted.includes(item.reference)).map(item =>
+              <li key={item.reference}>{item[locale]} <strong>{item.reference}</strong></li>
+            )}</ul>
+          </>}
           <p>{t("We’ll consider your profile for our next projects. When your experience matches a brief, we’ll contact you to discuss the work, location and terms.",
             "Wir berücksichtigen Ihr Profil für unsere nächsten Projekte. Bei passendem Bedarf besprechen wir mit Ihnen Aufgaben, Einsatzort und Konditionen.",
             "Le tendremos en cuenta para nuestros próximos proyectos. Cuando su experiencia encaje, le contactaremos para comentar el trabajo, la ubicación y las condiciones.")}</p>
-          <p>{t("Already registered? Your existing details stay in place. To update or remove your profile, email ", "Schon registriert? Ihre bisherigen Angaben bleiben erhalten. Für Änderungen oder Löschung schreiben Sie an ", "Si ya se había registrado, conservamos sus datos originales. Para modificarlos o eliminarlos, escriba a ")}
-            <a href={"mailto:" + company.privacyEmail}>{company.privacyEmail}</a>.</p>
+          <p>{t("Already registered? This form cannot change an existing profile or its project interests. To request a change or deletion, email ",
+            "Schon registriert? Bestehende Profile und Projektinteressen lassen sich über dieses Formular nicht ändern. Für Änderungen oder eine Löschung schreiben Sie an ",
+            "¿Ya se había registrado? Este formulario no modifica un perfil existente ni sus proyectos de interés. Para solicitar cambios o la eliminación del perfil, escriba a ")}
+            <a href={updateLink}>{company.privacyEmail}</a>.</p>
         </div>
       ) : (
         <>
@@ -150,6 +194,35 @@ export function RegistrationForm({ onTypeChange }: { onTypeChange: (type: Enquir
             });
           }}>
             <legend className="visually-hidden">{t("Profile details", "Profildaten", "Datos del perfil")}</legend>
+            <fieldset className="registration-opportunities" aria-describedby={errors.opportunities ? "opportunities-hint opportunities-error" : "opportunities-hint"}
+              aria-invalid={errors.opportunities ? true : undefined}>
+              <legend>{labels.opportunities} <span className="field-requirement">{optional}</span></legend>
+              <p id="opportunities-hint">{t(
+                "We plan to start in March 2027, mainly on site in Germany. Select any roles that interest you, or skip this step to join the network.",
+                "Das Projekt soll im März 2027 starten, überwiegend vor Ort in Deutschland. Wählen Sie alle Rollen, die Sie interessieren. Sie können dem Netzwerk auch ohne Auswahl beitreten.",
+                "El proyecto está previsto para marzo de 2027, principalmente de forma presencial en Alemania. Elija las funciones que le interesen o deje todas en blanco para unirse a la red.",
+              )}</p>
+              <div className="registration-options">
+                {options.map((item, index) =>
+                  <label key={item.reference} className={suggestion === item ? "registration-related" : undefined}>
+                    <input type="checkbox" name="opportunities" value={item.reference}
+                      id={index === 0 ? "opportunities" : "opportunity-" + item.reference}
+                      checked={selected.includes(item.reference)}
+                      onChange={event => chooseOpportunity(item.reference, event.target.checked)} />
+                    <span>
+                      <small>{item.reference}{suggestion === item && !selected.includes(item.reference)
+                        && t(" · Tick if interested", " · Bei Interesse ankreuzen", " · Marque si le interesa")}</small>
+                      {item[locale]}
+                    </span>
+                  </label>
+                )}
+              </div>
+              {error("opportunities")}
+              <p className="registration-count" role="status" aria-atomic="true">
+                {t(`${selected.length} of ${options.length} selected.`, `${selected.length} von ${options.length} ausgewählt.`, `${selected.length} de ${options.length} seleccionadas.`)}
+                {selected.length > 0 && t(" We’ll include the references automatically.", " Die Kennziffern werden automatisch übernommen.", " Incluiremos las referencias automáticamente.")}
+              </p>
+            </fieldset>
             <div className="form-grid">
               {input("name", "name")}
               {input("email", "email")}
@@ -157,17 +230,17 @@ export function RegistrationForm({ onTypeChange }: { onTypeChange: (type: Enquir
                 {roles.map((role, index) => {
                   const id = index === 0 ? "primaryExpertise" : "additionalExpertise" + index;
                   return <div className="profile-role" key={id}>
-                    <label htmlFor={id}>{index === 0 ? labels.roles : t("Additional role", "Weitere Rolle", "Perfil adicional")}</label>
+                    <label htmlFor={id}>{index === 0 ? labels.roles : t("Additional specialism", "Weiteres Fachgebiet", "Especialidad adicional")}</label>
                     <div>
                       <select {...(index === 0 ? field("roles") : { id, name: "additionalExpertise" })} value={role}
                         onChange={event => setRoles(roles.map((r, i) => i === index ? event.target.value : r))}>
-                        <option value="">{t("Select a role", "Rolle auswählen", "Elija un perfil")}</option>
+                        <option value="">{t("Select a specialism", "Fachgebiet auswählen", "Elija una especialidad")}</option>
                         {roleGroups.map(group => <optgroup key={group.id} label={group.title[locale]}>
                           {group.roles.map(item => <option key={item.id} value={item.id} disabled={roles.includes(item.id) && role !== item.id}>{item[locale]}</option>)}
                         </optgroup>)}
                         <option value="other" disabled={roles.includes("other") && role !== "other"}>{otherRole[locale]}</option>
                       </select>
-                      {index > 0 && <button type="button" aria-label={t("Remove role", "Rolle entfernen", "Eliminar perfil")} onClick={() => {
+                      {index > 0 && <button type="button" aria-label={t("Remove specialism", "Fachgebiet entfernen", "Eliminar especialidad")} onClick={() => {
                         setRoles(roles.filter((_, i) => i !== index));
                         setErrors({ ...errors, otherRole: undefined });
                       }}><X size={20} aria-hidden="true" /></button>}
@@ -178,7 +251,7 @@ export function RegistrationForm({ onTypeChange }: { onTypeChange: (type: Enquir
                 {roles.length < 3 && roles.every(Boolean) && <button type="button" className="add-role" onClick={() => {
                   setRoles([...roles, ""]);
                   window.requestAnimationFrame(() => document.getElementById("additionalExpertise" + roles.length)?.focus());
-                }}><Plus size={16} aria-hidden="true" />{t("Add another role", "Weitere Rolle hinzufügen", "Añadir otro perfil")}</button>}
+                }}><Plus size={16} aria-hidden="true" />{t("Add another specialism", "Weiteres Fachgebiet hinzufügen", "Añadir otra especialidad")}</button>}
               </div>
               {roles.includes("other") && input("otherRole")}
               {input("currentLocation")}
@@ -217,18 +290,23 @@ export function RegistrationForm({ onTypeChange }: { onTypeChange: (type: Enquir
             <div className="network-permission">
               <label>
                 <input type="checkbox" {...field("consent")} value="yes" />
-                <span>{t("I agree that DeepBridge Advisory may store my profile for 12 months and contact me about suitable projects.",
-                  "Ich willige ein, dass DeepBridge Advisory mein Profil zwölf Monate speichert und mich zu passenden Projekten kontaktiert.",
-                  "Acepto que DeepBridge Advisory conserve mi perfil durante 12 meses y me contacte para proyectos adecuados.")}</span>
+                <span>{t("I agree that DeepBridge Advisory may store my profile and any selected project roles for 12 months and contact me about suitable projects.",
+                  "Ich willige ein, dass DeepBridge Advisory mein Profil und die von mir ausgewählten Projektrollen zwölf Monate speichert und mich zu passenden Projekten kontaktiert.",
+                  "Acepto que DeepBridge Advisory conserve mi perfil y las funciones de proyecto que haya seleccionado durante 12 meses y me contacte para proyectos adecuados.")}</span>
               </label>
               {error("consent")}
-              <p>{t("To update your details or withdraw consent at any time, email ", "Sie können Ihre Angaben jederzeit ändern oder Ihre Einwilligung widerrufen. Schreiben Sie an ", "Para actualizar sus datos o retirar el consentimiento en cualquier momento, escriba a ")}
-                <a href={"mailto:" + company.privacyEmail}>{company.privacyEmail}</a>.{" "}
+              {references && <p><strong>{t("Selected roles", "Ausgewählte Rollen", "Funciones seleccionadas")}</strong> {references}</p>}
+              <p>{t("Already registered? This form cannot update your profile or interests. To make changes or withdraw consent at any time, email ",
+                "Schon registriert? Bestehende Profile und Projektinteressen lassen sich hier nicht ändern. Für Änderungen oder einen jederzeit möglichen Widerruf schreiben Sie an ",
+                "¿Ya se ha registrado? Este formulario no actualiza su perfil ni sus intereses. Para modificarlos o retirar su consentimiento en cualquier momento, escriba a ")}
+                <a href={updateLink}>{company.privacyEmail}</a>.{" "}
                 <Link to={path("/privacy")} target="_blank" rel="noopener">{t("Privacy notice", "Datenschutz", "Aviso de privacidad")}</Link>
               </p>
             </div>
             <button type="submit" className="button button-primary submit-button" disabled={pending}>
-              {pending ? t("Registering…", "Wird gespeichert …", "Guardando…") : t("Register my profile", "Profil anmelden", "Registrar mi perfil")} <ArrowUpRight size={19} aria-hidden="true" />
+              {pending ? t("Registering…", "Wird gespeichert …", "Guardando…")
+                : references ? t("Register profile and interest", "Profil und Interesse anmelden", "Registrar mi perfil e intereses")
+                  : t("Register my profile", "Profil anmelden", "Registrar mi perfil")} <ArrowUpRight size={19} aria-hidden="true" />
             </button>
           </fieldset>
           {(state === "error" || state === "limited") && <div className="form-status is-error" ref={status} tabIndex={-1} role="alert">
