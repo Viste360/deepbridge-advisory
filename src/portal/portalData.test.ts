@@ -1,5 +1,32 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { adminSnapshot, consultantSnapshot } from "./demoData";
+import { loadPortalSnapshot } from "./portalApi";
+
+describe("consultant certificate downloads", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it.each([
+    ["completed", "signed/agreement/audit.pdf", true],
+    ["completed", null, false],
+    ["completed", "   ", false],
+    ["completed", true, false],
+    ["awaiting_deepbridge", "pending/audit.pdf", false],
+  ] as const)(
+    "checks status %s and certificate path %j",
+    async (status, path, available) => {
+      const document = {
+        category: "signature",
+        status,
+        certificate_storage_path: path,
+      };
+      const response = Response.json({ documents: [document] });
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response));
+
+      const snapshot = await loadPortalSnapshot("test-consultant");
+      expect(snapshot.documents[0].certificateAvailable).toBe(available);
+    },
+  );
+});
 
 describe("consultant portal data contract", () => {
   it("keeps internal checks out of the consultant checklist", () => {
