@@ -233,7 +233,11 @@ export function ContactPage() {
               <div><span>{t("European focus", "Europäischer Fokus", "Enfoque europeo")}</span><p>{t("London · Munich · Madrid", "London · München · Madrid", "Londres · Múnich · Madrid")}</p></div>
               {enquiryType === "consultant" && <div>
                 <span>{t("What happens next", "Wie es weitergeht", "Siguientes pasos")}</span>
-                <p>{t("When we have a match, we’ll discuss the brief, rate and travel with you before introducing you to a client. Registration does not guarantee an assignment.", "Wenn Ihr Profil passt, besprechen wir Aufgaben, Honorar und Reisen vor der Vorstellung beim Kunden. Eine Anmeldung garantiert keinen Auftrag.", "Si hay un proyecto adecuado, hablaremos del encargo, los honorarios y los viajes antes de presentarle al cliente. El registro no garantiza un proyecto.")}</p>
+                <p>{t(
+                  "Our team will review your experience and the roles that interest you. If there’s a fit, we’ll discuss how we could work together, including the scope, timing and travel. Registration does not guarantee an assignment.",
+                  "Unser Team prüft Ihre Erfahrung und die Rollen, die Sie interessieren. Wenn es passt, besprechen wir mit Ihnen die Zusammenarbeit, die Aufgaben, den Zeitrahmen und die nötigen Reisen. Eine Anmeldung garantiert keinen Auftrag.",
+                  "Nuestro equipo revisará su experiencia y las funciones que le interesan. Si hay un proyecto adecuado, hablaremos de cómo colaborar, del alcance, los plazos y los viajes. El registro no garantiza un proyecto.",
+                )}</p>
               </div>}
               <div><span>{t("Your information", "Ihre Angaben", "Sus datos")}</span><p>{t("Submitting an enquiry does not add you to a marketing list.", "Durch Ihre Anfrage werden Sie nicht in eine Marketing-Verteilerliste aufgenommen.", "El envío de una consulta no implica su inclusión en una lista de comunicaciones comerciales.")}</p></div>
             </div>
