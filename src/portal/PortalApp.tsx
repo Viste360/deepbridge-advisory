@@ -361,12 +361,20 @@ function AuthCallbackPage() {
     const tokenHash = search.get("token_hash") || undefined;
     const type = search.get("type") || undefined;
     const notice = search.get("notice") || undefined;
-    const hasVerification = Boolean(code || (tokenHash && type));
+    // Supabase's hosted invite redirects with a fragment, unlike PKCE sign-ins.
+    // Remove it from the address bar before sending it to the same-origin exchange.
+    const fragment = new URLSearchParams(location.hash.slice(1));
+    if (location.hash) window.history.replaceState(window.history.state, "", location.pathname + location.search);
+    const invite = ["invite", "magiclink"].includes(fragment.get("type") ?? "") ? {
+      accessToken: fragment.get("access_token") || "",
+      refreshToken: fragment.get("refresh_token") || "",
+    } : undefined;
+    const hasVerification = Boolean(invite || code || (tokenHash && type));
     // Reuse the exchange if React restarts this effect: verification is one-use.
     if (hasVerification && pendingVerification.current?.search !== location.search) {
       pendingVerification.current = {
         search: location.search,
-        promise: completeAuthCallback({ code, tokenHash, type }),
+        promise: completeAuthCallback({ code, tokenHash, type, invite }),
       };
     }
     const complete = hasVerification && pendingVerification.current
@@ -399,7 +407,7 @@ function AuthCallbackPage() {
     return () => {
       active = false;
     };
-  }, [location.search, next]);
+  }, [location.search, location.hash, location.pathname, next]);
 
   return (
     <main className="portal-centred-state">
@@ -762,7 +770,7 @@ function ConsultantDashboard() {
       ) : null}
 
       <section className="portal-welcome-grid">
-        <article className="portal-feature-card">
+        {snapshot.assignment.id ? <article className="portal-feature-card">
           <div>
             <p className="portal-card-label">Current assignment</p>
             <StatusPill status="active" />
@@ -786,7 +794,12 @@ function ConsultantDashboard() {
           <Link className="portal-arrow-link" to="/assignment">
             View assignment details <span aria-hidden="true">→</span>
           </Link>
-        </article>
+        </article> : <article className="portal-feature-card">
+          <p className="portal-card-label">Consultant onboarding</p>
+          <h2>No project assigned</h2>
+          <p>You can submit your compliance documents now. Your project details will appear here when DeepBridge assigns you.</p>
+          <Link className="portal-arrow-link" to="/compliance">Upload evidence <span aria-hidden="true">→</span></Link>
+        </article>}
 
         <article className="portal-progress-card">
           <ProgressRing complete={completedTasks} total={visibleTasks.length} />
@@ -884,6 +897,13 @@ function ConsultantDashboard() {
 function AssignmentPage() {
   const { snapshot } = usePortal();
   const assignment = snapshot.assignment;
+  if (!assignment.id) return (
+    <section className="portal-panel">
+      <h1>No project assigned</h1>
+      <p>DeepBridge will add your project details once an assignment is confirmed.</p>
+      <Link to="/onboarding">View your onboarding checklist</Link>
+    </section>
+  );
   const details = [
     ["Role", assignment.title],
     ["Programme", assignment.programme],
@@ -4823,6 +4843,7 @@ function InviteDialog({
         </button>
         <p className="portal-kicker">Invitation only</p>
         <h2 id="invite-title">Invite a consultant</h2>
+        <p>This invitation opens the compliance checklist. Assign a project in Projects and select agreements separately.</p>
         <form className="portal-form" onSubmit={submit}>
           <label htmlFor="invite-name">Full name</label>
           <input id="invite-name" name="fullName" required />
@@ -7865,7 +7886,7 @@ function AdminCompliancePage() {
 
   async function review(
     requirement: ComplianceRequirement,
-    status: "accepted" | "rejected",
+    status: "accepted" | "rejected" | "retry",
   ) {
     if (!requirement.submissionId) return;
     setError("");
@@ -7873,6 +7894,7 @@ function AdminCompliancePage() {
     setReviewingSubmissionId(requirement.submissionId);
     try {
       if (demo) {
+        if (status === "retry") return;
         updateCompliance(requirement.id, {
           status,
           administratorNote:
@@ -7885,7 +7907,7 @@ function AdminCompliancePage() {
               : undefined,
         });
       } else {
-        await reviewComplianceSubmission(
+        const result = await reviewComplianceSubmission(
           requirement.submissionId,
           status,
           status === "accepted"
@@ -7893,6 +7915,15 @@ function AdminCompliancePage() {
             : "Please provide a current, complete copy.",
         );
         await refresh();
+        if (status !== "rejected") {
+          if (result.driveStatus === "synced")
+            setMessage(`${requirement.title} accepted and saved to Google Drive.`);
+          else if (result.driveStatus === "syncing")
+            setMessage("Approved. Google Drive is processing this file.");
+          else
+            setError("Approved. Google Drive could not verify the copy. Retry the archive without uploading again.");
+          return;
+        }
       }
       setMessage(`${requirement.title} marked ${status}.`);
     } catch (error) {
@@ -7981,6 +8012,16 @@ function AdminCompliancePage() {
                       : "Not applicable"}
                 </dd>
               </div>
+              {isAccepted && !demo ? (
+                <div>
+                  <dt>Google Drive</dt>
+                  <dd>{requirement.driveSyncStatus === "synced"
+                    ? "Saved to Google Drive"
+                    : requirement.driveSyncStatus === "failed"
+                      ? "Archive failed. Retry required."
+                      : requirement.driveSyncStatus ? "Archive pending" : "No archive record"}</dd>
+                </div>
+              ) : null}
             </dl>
               {hasSubmission && isScanPending ? (
                 <div className="portal-scan-progress portal-compliance-scan">
@@ -8011,6 +8052,16 @@ function AdminCompliancePage() {
                 </p>
               ) : null}
               <div className="portal-review-actions">
+                {isAccepted && isClean && requirement.driveSyncStatus && requirement.driveSyncStatus !== "synced" ? (
+                  <button
+                    className="portal-button portal-button-secondary"
+                    type="button"
+                    disabled={reviewing}
+                    onClick={() => void review(requirement, "retry")}
+                  >
+                    {reviewing ? "Checking…" : "Retry Drive archive"}
+                  </button>
+                ) : null}
                 {hasSubmission && isClean ? (
                   <button
                     className="portal-button portal-button-secondary"

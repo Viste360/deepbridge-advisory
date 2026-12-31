@@ -30,7 +30,7 @@ export default async function handler(
         .select("*")
         .eq("id", actor.user.id)
         .single(),
-      supabase.from("portal_assignment_summary").select("*").limit(1).single(),
+      supabase.from("portal_assignment_summary").select("*").limit(1).maybeSingle(),
       supabase
         .from("portal_document_summary")
         .select("*")

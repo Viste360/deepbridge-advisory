@@ -42,6 +42,9 @@
     "api/compliance/upload-finalize.ts": {
       "maxDuration": 300
     },
+    "api/compliance/review.ts": {
+      "maxDuration": 180
+    },
     "api/service-records/finalize.ts": {
       "maxDuration": 300
     }

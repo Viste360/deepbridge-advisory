@@ -621,10 +621,17 @@ export default async function handler(
         updated_at: new Date().toISOString(),
       })
       .eq("id", objectId)
+      .eq("malware_scan_status", "pending")
+      .eq("status", "uploaded")
       .select("id, consultant_id")
-      .single();
-    if (submissionError || !submission)
+      .maybeSingle();
+    if (submissionError) throw submissionError;
+    if (!submission) {
+      const current = await admin.from("compliance_submissions").select("id").eq("id", objectId).maybeSingle();
+      if (current.error) throw current.error;
+      if (current.data) return json(response, 200, { received: true });
       throw new PortalHttpError(404, "Submission not found.");
+    }
 
     await admin.from("audit_events").insert({
       actor_label: "Malware scanning service",
