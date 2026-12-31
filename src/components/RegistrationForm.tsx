@@ -161,9 +161,15 @@ export function RegistrationForm({ onTypeChange }: { onTypeChange: (type: Enquir
               <li key={item.reference}>{item[locale]} <strong>{item.reference}</strong></li>
             )}</ul>
           </>}
-          <p>{t("We’ll consider your profile for our next projects. When your experience matches a brief, we’ll contact you to discuss the work, location and terms.",
+          <p>{submitted.length ? t(
+            "If your experience fits the automotive project, our team will contact you to discuss your contribution to the audit and your availability on site.",
+            "Wenn Ihre Erfahrung zum Automobilprojekt passt, melden wir uns bei Ihnen. Gemeinsam besprechen wir Ihren Beitrag zum Audit und Ihre Verfügbarkeit vor Ort.",
+            "Si su experiencia encaja en el proyecto de automoción, nuestro equipo le contactará para hablar de su contribución a la auditoría y su disponibilidad presencial.",
+          ) : t(
+            "We’ll consider your profile for our next projects. When your experience matches a brief, we’ll contact you to discuss the work, location and terms.",
             "Wir berücksichtigen Ihr Profil für unsere nächsten Projekte. Bei passendem Bedarf besprechen wir mit Ihnen Aufgaben, Einsatzort und Konditionen.",
-            "Le tendremos en cuenta para nuestros próximos proyectos. Cuando su experiencia encaje, le contactaremos para comentar el trabajo, la ubicación y las condiciones.")}</p>
+            "Le tendremos en cuenta para nuestros próximos proyectos. Cuando su experiencia encaje, le contactaremos para comentar el trabajo, la ubicación y las condiciones.",
+          )}</p>
           <p>{t("Already registered? This form cannot change an existing profile or its project interests. To request a change or deletion, email ",
             "Schon registriert? Bestehende Profile und Projektinteressen lassen sich über dieses Formular nicht ändern. Für Änderungen oder eine Löschung schreiben Sie an ",
             "¿Ya se había registrado? Este formulario no modifica un perfil existente ni sus proyectos de interés. Para solicitar cambios o la eliminación del perfil, escriba a ")}
@@ -173,7 +179,7 @@ export function RegistrationForm({ onTypeChange }: { onTypeChange: (type: Enquir
         <>
           <div className="registration-heading">
             <h2>{t("Your professional profile", "Ihr berufliches Profil", "Su perfil profesional")}</h2>
-            <p>{t("We’ll consider you for future assignments. All fields are required unless marked optional.", "Wir berücksichtigen Sie für künftige Einsätze. Bitte füllen Sie alle nicht als optional gekennzeichneten Felder aus.", "Le tendremos en cuenta para futuros proyectos. Todos los campos son obligatorios salvo los marcados como opcionales.")}</p>
+            <p>{t("Tell us how you could contribute to our consulting team. All fields are required unless marked optional.", "Wie möchten Sie unser Beratungsteam unterstützen? Bitte füllen Sie alle nicht als optional gekennzeichneten Felder aus.", "Cuéntenos cómo podría contribuir a nuestro equipo de consultoría. Todos los campos son obligatorios salvo los marcados como opcionales.")}</p>
           </div>
           {errorKeys.length > 0 && <div className="form-status is-error form-error-summary" ref={errorSummary} tabIndex={-1} role="alert">
             <strong>{t("Please check your details", "Bitte prüfen Sie Ihre Angaben", "Revise sus datos")}</strong>
@@ -282,7 +288,11 @@ export function RegistrationForm({ onTypeChange }: { onTypeChange: (type: Enquir
               <div className="field field-full">
                 <label htmlFor="message">{labels.message} <span className="field-requirement">{optional}</span></label>
                 <textarea {...field("message")} rows={4} maxLength={limits.message}
-                  placeholder={t("Recent projects, modules, language levels or travel preferences", "Projekterfahrung, Module, Sprachniveau oder Reisebereitschaft", "Proyectos, módulos, nivel de idiomas o disponibilidad para viajar")} />
+                  placeholder={selected.length ? t(
+                    "Describe a similar project. What did you change and how did you measure the result?",
+                    "Beschreiben Sie ein ähnliches Projekt. Was haben Sie verändert und wie haben Sie den Erfolg gemessen?",
+                    "Describa un proyecto similar. ¿Qué cambió y cómo midió el resultado?",
+                  ) : t("Recent projects, modules, language levels or travel preferences", "Projekterfahrung, Module, Sprachniveau oder Reisebereitschaft", "Proyectos, módulos, nivel de idiomas o disponibilidad para viajar")} />
                 <span className="field-hint">{t("Leave out confidential project, identity, tax and bank information.", "Bitte keine vertraulichen Projekt-, Ausweis-, Steuer- oder Bankdaten angeben.", "No incluya datos confidenciales, de identidad, fiscales ni bancarios.")}</span>
                 {error("message")}
               </div>
