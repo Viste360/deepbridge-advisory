@@ -338,15 +338,18 @@ export async function completeAuthCallback({
   code,
   tokenHash,
   type,
+  invite,
 }: {
   code?: string;
   tokenHash?: string;
   type?: string;
+  invite?: { accessToken: string; refreshToken: string };
 }) {
   return post<{ authenticated: true; next?: string }>("/api/auth/exchange", {
     code,
     tokenHash,
     type,
+    invite,
   });
 }
 
@@ -414,9 +417,9 @@ export async function loadPortalSnapshot(
     accommodation: text(assignmentRow.accommodation_terms),
     travel: text(assignmentRow.travel_terms),
     commercialContact: {
-      name: text(assignmentRow.contact_name),
-      role: text(assignmentRow.contact_role),
-      email: text(assignmentRow.contact_email),
+      name: text(assignmentRow.contact_name, "DeepBridge Advisory"),
+      role: text(assignmentRow.contact_role, "Consultant onboarding"),
+      email: text(assignmentRow.contact_email, "hello@deepbridgeadvisory.co.uk"),
     },
   };
 
@@ -464,6 +467,9 @@ export async function loadPortalSnapshot(
           : typeof row.size_bytes === "string"
             ? Number(row.size_bytes)
             : undefined,
+      driveSyncStatus: row.drive_sync_status === "synced" || row.drive_sync_status === "failed" ||
+        row.drive_sync_status === "syncing" || row.drive_sync_status === "pending"
+        ? row.drive_sync_status : undefined,
       scanStatus:
         text(row.malware_scan_status) === "clean"
           ? "clean"
@@ -578,14 +584,13 @@ export async function getComplianceSubmissionAccess(submissionId: string) {
 
 export async function reviewComplianceSubmission(
   submissionId: string,
-  status: "accepted" | "rejected",
+  status: "accepted" | "rejected" | "retry",
   note: string,
 ) {
-  await post<{ reviewed: true }>("/api/compliance/review", {
-    submissionId,
-    status,
-    note,
-  });
+  return post<{ reviewed?: true; driveStatus?: "synced" | "syncing" | "failed" }>(
+    "/api/compliance/review",
+    status === "retry" ? { submissionId, retryDrive: true } : { submissionId, status, note },
+  );
 }
 
 async function authorisedRequest<

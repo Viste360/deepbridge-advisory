@@ -184,7 +184,7 @@ async function getWorkloadIdentityAccessToken() {
   return impersonationResult.accessToken;
 }
 
-async function getAccessToken() {
+export async function getAccessToken() {
   const { privateKey } = driveConfiguration();
   return privateKey
     ? getServiceAccountKeyAccessToken()
@@ -256,7 +256,7 @@ async function ensureGoogleDriveFolder(
   return createResult.id;
 }
 
-async function ensureGoogleDriveFolderPath(
+export async function ensureGoogleDriveFolderPath(
   token: string,
   rootFolderId: string,
   path: string[],
@@ -322,17 +322,29 @@ export async function archivePdfToGoogleDrive(input: {
   const targetFolderId = input.folderPath?.length
     ? await ensureGoogleDriveFolderPath(token, folderId, input.folderPath)
     : folderId;
+  return uploadDriveFile(token, targetFolderId, { ...input, mimeType: "application/pdf" });
+}
+
+export async function uploadDriveFile(token: string, targetFolderId: string, input: {
+  id?: string;
+  data: Buffer;
+  filename: string;
+  description: string;
+  appProperties: Record<string, string>;
+  mimeType: string;
+}) {
   const boundary = `deepbridge-${randomUUID()}`;
   const metadata = JSON.stringify({
+    id: input.id,
     name: input.filename,
     parents: [targetFolderId],
     description: input.description,
-    mimeType: "application/pdf",
+    mimeType: input.mimeType,
     appProperties: input.appProperties,
   });
   const body = Buffer.concat([
     Buffer.from(
-      `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${metadata}\r\n--${boundary}\r\nContent-Type: application/pdf\r\n\r\n`,
+      `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${metadata}\r\n--${boundary}\r\nContent-Type: ${input.mimeType}\r\n\r\n`,
     ),
     input.data,
     Buffer.from(`\r\n--${boundary}--`),
@@ -349,6 +361,9 @@ export async function archivePdfToGoogleDrive(input: {
       body,
     },
   );
+  // Only callers reserving a file ID may reconcile a transport retry. They
+  // verify the stored object's parent and checksum before reporting success.
+  if (input.id && response.status === 409) return input.id;
   const result = (await response.json()) as {
     id?: string;
     error?: { message?: string };

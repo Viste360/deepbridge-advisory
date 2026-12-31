@@ -1,4 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { syncComplianceArchive } from "../_lib/complianceArchive.js";
 import {
   enforceRateLimit,
   getSupabaseForUser,
@@ -28,8 +29,10 @@ export default async function handler(
         ? body.status
         : null;
     const note = typeof body.note === "string" ? body.note.trim().slice(0, 1000) : "";
-    if (!/^[0-9a-f-]{36}$/i.test(submissionId) || !status)
+    if (!/^[0-9a-f-]{36}$/i.test(submissionId) || (!status && body.retryDrive !== true))
       throw new PortalHttpError(400, "A valid review decision is required.");
+    if (body.retryDrive === true)
+      return json(response, 200, { driveStatus: await syncComplianceArchive(submissionId) });
     const supabase = getSupabaseForUser(actor.accessToken);
     const { error } = await supabase.rpc("review_compliance_submission", {
       requested_submission_id: submissionId,
@@ -37,7 +40,8 @@ export default async function handler(
       requested_note: note,
     });
     if (error) throw error;
-    return json(response, 200, { reviewed: true });
+    const driveStatus = status === "accepted" ? await syncComplianceArchive(submissionId) : undefined;
+    return json(response, 200, { reviewed: true, driveStatus });
   } catch (error) {
     return handleApiError(response, error);
   }

@@ -63,6 +63,7 @@ export interface PortalDocument {
 
 export interface ComplianceRequirement {
   id: string;
+  driveSyncStatus?: "pending" | "syncing" | "synced" | "failed";
   consultantId?: string;
   consultantName?: string;
   consultantEmail?: string;

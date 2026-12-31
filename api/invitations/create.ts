@@ -41,11 +41,16 @@ export default async function handler(
       throw new PortalHttpError(400, "A valid email address is required.");
 
     const admin = getSupabaseAdmin();
+    const profile = await admin.from("portal_profiles").select("role").eq("email", email).maybeSingle();
+    if (profile.error) throw profile.error;
+    if (profile.data && profile.data.role !== "consultant")
+      throw new PortalHttpError(409, "This address already has a different portal role.");
     const { data: existingInvitation, error: existingInvitationError } =
       await admin
         .from("portal_invitations")
         .select("id, invited_at")
-        .ilike("email", email)
+        .eq("email", email)
+        .eq("role", "consultant")
         .is("accepted_at", null)
         .is("revoked_at", null)
         .maybeSingle();
@@ -132,14 +137,6 @@ export default async function handler(
           { onConflict: "id" },
         );
       if (profileError) throw profileError;
-
-      if (invitedUser.email_confirmed_at) {
-        const { error: acceptedError } = await admin
-          .from("portal_invitations")
-          .update({ accepted_at: new Date().toISOString() })
-          .eq("id", invitation.id);
-        if (acceptedError) throw acceptedError;
-      }
 
       const { error: signInLinkError } = await admin.auth.signInWithOtp({
         email,
