@@ -3,12 +3,13 @@ import {
   availabilityOptions, modes, workingLanguages, type NetworkFilter, type NetworkProfile, type NetworkResults,
 } from "../../shared/network";
 import { otherRole, roleGroups, rolesById, type Language } from "../../shared/networkRoles";
+import { opportunities, opportunitiesByRef } from "../../shared/opportunities";
 import { siteConfig } from "../config/site";
 import { localizePath } from "../i18n";
 import { queryNetwork } from "./portalApi";
 import "./network.css";
 
-const empty: NetworkFilter = { query: "", role: "", language: "", availability: "", shortlisted: false, page: 0 };
+const empty: NetworkFilter = { query: "", role: "", opportunity: "", language: "", availability: "", shortlisted: false, page: 0 };
 
 function NetworkInvitation({ locale, role }: { locale: Language; role: string }) {
   const [copied, setCopied] = useState(false);
@@ -131,6 +132,12 @@ export function NetworkPage() {
           {availabilityOptions.map(a => <option key={a.id} value={a.id}>{a[locale]}</option>)}
         </select>
       </label>
+      <label className="talent-opportunity">{t("Project interest", "Projektinteresse", "Proyecto de interés")}
+        <select value={filter.opportunity} onChange={event => search({ opportunity: event.target.value })}>
+          <option value="">{all}</option>
+          {opportunities.map(item => <option key={item.reference} value={item.reference}>{item.reference} · {item[locale]}</option>)}
+        </select>
+      </label>
       <label className="talent-shortlist"><input type="checkbox" checked={filter.shortlisted} onChange={e => search({ shortlisted: e.target.checked })} />
         {t("Shortlisted only", "Nur Vorauswahl", "Solo preseleccionados")}
       </label>
@@ -150,6 +157,10 @@ export function NetworkPage() {
             modes.find(m => m.id === profile.mode)?.[locale]].join(" · ")}</p>
           <p>{profile.languages.map(id => id === "other" ? profile.otherLanguages :
             workingLanguages.find(lang => lang.id === id)?.[locale]).join(", ")}</p>
+          {!!profile.opportunities?.length && <div className="talent-interests">
+            <strong>{t("Project interests", "Projektinteressen", "Proyectos de interés")}</strong>
+            <ul>{profile.opportunities.map(ref => <li key={ref}>{ref} · {opportunitiesByRef.get(ref)?.[locale]}</li>)}</ul>
+          </div>}
           <details>
             <summary>{t("Contact & experience", "Kontakt & Erfahrung", "Contacto y experiencia")}</summary>
             <p><a href={"mailto:" + encodeURIComponent(profile.email)}>{profile.email}</a>

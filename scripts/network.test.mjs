@@ -3,8 +3,11 @@ import { networkHandler } from "../api/_lib/network";
 import { PortalHttpError } from "../api/_lib/server";
 import { consentVersion, parseRegistration } from "../shared/network";
 import { findRoles, networkRoles, rolesById } from "../shared/networkRoles";
+import { opportunities } from "../shared/opportunities";
 import { createPreviewDatabase } from "./network-preview.mjs";
 
+const references = opportunities.map(item => item.reference).sort();
+const invalidSelections = [null, references[0], {}, [1], [null], [references[0], "DB-AUTO-99"], [...references, references[0]]];
 const registration = {
   name: "Test Specialist", email: "Example@example.invalid", currentLocation: "München, DE",
   roles: ["cfo", "ewm-tm", "pp-qm"], languages: ["de", "en", "es"], otherLanguages: "",
@@ -69,6 +72,16 @@ describe("network signup", () => {
     expect(service.authorize).toHaveBeenCalledWith(expect.anything(), expect.anything(), true);
     expect(service.run).not.toHaveBeenCalled();
   });
+  it("rejects malformed or unknown interests and filters before any RPC", async () => {
+    const service = { authorize: vi.fn(), run: vi.fn() };
+    for (const selection of invalidSelections) {
+      expect((await call(networkHandler(false, service), { ...registration, opportunities: selection })).status).toBe(422);
+    }
+    for (const opportunity of [null, [], 1, "DB-AUTO-99"]) {
+      expect((await call(networkHandler(true, service), { ...filter, opportunity })).status).toBe(400);
+    }
+    expect(service.run).not.toHaveBeenCalled();
+  });
   it("preserves throttling and suppresses raw service errors", async () => {
     const service = { authorize: vi.fn().mockRejectedValueOnce(new PortalHttpError(429, "Slow down")), run: vi.fn().mockRejectedValue(new Error(registration.email)) };
     const handler = networkHandler(false, service);
@@ -80,11 +93,12 @@ describe("network signup", () => {
 });
 
 describe("private PostgreSQL talent pool", () => {
-  let db, register, manage;
+  let db, register, manage, run;
   beforeAll(async () => {
     const database = await createPreviewDatabase();
     db = database.db;
-    const service = { authorize: async () => {}, run: database.run };
+    run = database.run;
+    const service = { authorize: async () => {}, run };
     register = networkHandler(false, service);
     manage = networkHandler(true, service);
   }, 30000);
@@ -97,6 +111,87 @@ describe("private PostgreSQL talent pool", () => {
       has_function_privilege($1, 'public.manage_network_profiles(jsonb)', 'execute') as management,
       relrowsecurity as rls from pg_class where oid = 'public.network_profiles'::regclass`, [role]);
     expect(rows[0]).toEqual({ allowed: false, signup: false, management: false, rls: true });
+    const tables = await db.query(`select relrowsecurity as rls,
+      has_table_privilege($1, oid, 'select, insert, update, delete, truncate, references, trigger') as allowed
+      from pg_class where oid in ('public.network_opportunities'::regclass, 'public.network_profile_opportunities'::regclass)`, [role]);
+    expect(tables.rows).toEqual([{ rls: true, allowed: false }, { rls: true, allowed: false }]);
+  });
+
+  it("seeds the six bilingual references with the same specialisms as the form", async () => {
+    const { rows } = await db.query(`select reference, role_id as role, title_en as en, title_de as de
+      from public.network_opportunities order by reference`);
+    expect(references).toEqual(["DB-AUTO-01", "DB-AUTO-02", "DB-AUTO-03", "DB-AUTO-04", "DB-AUTO-05", "DB-AUTO-06"]);
+    expect(rows).toEqual(references.map(reference => {
+      const { role, en, de } = opportunities.find(item => item.reference === reference);
+      expect(rolesById.has(role)).toBe(true);
+      return { reference, role, en, de };
+    }));
+  });
+
+  it("keeps the catalogue read-only for the service and both RPCs security invoker", async () => {
+    const { rows } = await db.query(`select
+      has_table_privilege('service_role', 'public.network_opportunities', 'insert, update, delete, truncate') as edit_catalogue,
+      has_table_privilege('service_role', 'public.network_profile_opportunities', 'update, delete, truncate') as change_links,
+      exists (select 1 from pg_proc where prosecdef and oid in (
+        'public.register_network_profile(jsonb)'::regprocedure,
+        'public.manage_network_profiles(jsonb)'::regprocedure
+      )) as definer`);
+    expect(rows[0]).toEqual({ edit_catalogue: false, change_links: false, definer: false });
+  });
+
+  it("validates the complete selection and consent in PostgreSQL before creating any rows", async () => {
+    for (const selection of invalidSelections) {
+      await expect(run("register_network_profile", { ...registration, opportunities: selection }))
+        .rejects.toThrow("Invalid opportunity selection");
+    }
+    await expect(run("register_network_profile", { ...registration, consent: false, opportunities: references }))
+      .rejects.toThrow("Profile consent required");
+    expect((await call(manage, filter)).data.total).toBe(0);
+    expect((await db.query("select * from public.network_profile_opportunities")).rows).toEqual([]);
+  });
+
+  it("allows the previous form only for general registrations without project interests", async () => {
+    const legacy = { ...registration, consentVersion: "network-1.0" };
+    await expect(run("register_network_profile", { ...legacy, opportunities: [references[0]] }))
+      .rejects.toThrow("Profile consent required");
+    expect((await call(manage, filter)).data.total).toBe(0);
+    for (const profile of [legacy, { ...legacy, opportunities: [] }]) {
+      await run("register_network_profile", profile);
+      const { data } = await call(manage, filter);
+      expect(data.profiles).toEqual([expect.objectContaining({ consentVersion: "network-1.0", opportunities: [] })]);
+      await call(manage, { action: "remove", id: data.profiles[0].id });
+    }
+  });
+
+  it.each([[], [references[0]], [references[1], references[4]], references].map(selection => ({ selection })))(
+    "keeps the original interests private on repeat signup, selection %#", async ({ selection }) => {
+      const receipt = await call(register, { ...registration, opportunities: [...selection].reverse() });
+      expect(receipt).toEqual({ status: 202, data: { accepted: true } });
+      const [saved] = (await call(manage, { ...filter, opportunity: "" })).data.profiles;
+      expect(saved.opportunities).toEqual(selection);
+      expect(saved.roles).toEqual(registration.roles);
+      expect(await call(register, {
+        ...registration, email: registration.email.toLowerCase(), opportunities: selection.length ? [] : references,
+      })).toEqual(receipt);
+      expect((await call(manage, filter)).data).toEqual({ total: 1, profiles: [saved] });
+      await call(manage, { action: "remove", id: saved.id });
+      expect((await db.query("select * from public.network_profile_opportunities")).rows).toEqual([]);
+    },
+  );
+
+  it("deduplicates links and combines exact, case-insensitive text and specialism filters without duplicate people", async () => {
+    const [first, second, third] = references;
+    await run("register_network_profile", { ...registration, opportunities: [second, first, second] });
+    await call(register, { ...registration, email: "other@example.invalid", roles: ["planning"], opportunities: [second, third] });
+    const results = (await call(manage, { ...filter, opportunity: second })).data;
+    expect(results.total).toBe(2);
+    expect(results.profiles).toHaveLength(2);
+    expect((await call(manage, { ...filter, query: "db-auto-" })).data.total).toBe(2);
+    const matched = (await call(manage, { ...filter, opportunity: second, query: first.toLowerCase(), role: "cfo" })).data;
+    expect(matched.total).toBe(1);
+    expect(matched.profiles[0].opportunities).toEqual([first, second]);
+    expect((await call(manage, { ...filter, opportunity: first, role: "planning" })).data.total).toBe(0);
+    for (const { id } of results.profiles) await call(manage, { action: "remove", id });
   });
 
   it("stores, filters, shortlists and removes one profile without disclosing or overwriting duplicates", async () => {
@@ -106,6 +201,7 @@ describe("private PostgreSQL talent pool", () => {
     const { data } = await call(manage, { ...filter, role: "ewm-tm", language: "de", query: "Finanzleitung", availability: "month" });
     expect(data.total).toBe(1);
     const profile = data.profiles[0];
+    expect(profile.opportunities).toEqual([]);
     expect(profile.name).toBe(registration.name);
     expect(profile.consentVersion).toBe(consentVersion);
     expect(Date.parse(profile.expiresAt) - Date.parse(profile.registeredAt)).toBeGreaterThanOrEqual(365 * 86400000);
@@ -117,10 +213,12 @@ describe("private PostgreSQL talent pool", () => {
     expect((await call(manage, filter)).data.total).toBe(0);
   });
   it("excludes expired profiles and permits registration again after expiry", async () => {
-    await call(register, registration);
+    await call(register, { ...registration, opportunities: references });
     await db.exec("reset role; update public.network_profiles set expires_at = now() - interval '1 second'; set role service_role;");
     expect((await call(manage, filter)).data.total).toBe(0);
+    expect((await call(manage, { ...filter, opportunity: references[0] })).data.total).toBe(0);
     await call(register, { ...registration, name: "Fresh consent" });
-    expect((await call(manage, filter)).data.profiles[0].name).toBe("Fresh consent");
+    expect((await call(manage, filter)).data.profiles[0]).toMatchObject({ name: "Fresh consent", opportunities: [] });
+    expect((await db.query("select * from public.network_profile_opportunities")).rows).toEqual([]);
   });
 });

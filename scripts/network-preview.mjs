@@ -7,6 +7,7 @@ export async function createPreviewDatabase() {
   const { PGlite } = await import("@electric-sql/pglite");
   const db = new PGlite();
   const migration = await readFile(resolve("supabase/migrations/20261230084026_professional_network.sql"), "utf8");
+  const opportunities = await readFile(resolve("supabase/migrations/20261231194333_network_opportunities.sql"), "utf8");
   // The hosted Supabase scheduler runs separately from this disposable process.
   const [schema, cron] = migration.split("create extension if not exists pg_cron;");
   if (!cron?.includes("deepbridge-expire-network-profiles")) throw new Error("Missing network retention job.");
@@ -15,6 +16,7 @@ export async function createPreviewDatabase() {
     create role authenticated;
     create role service_role bypassrls;
     ${schema}
+    ${opportunities}
     set role service_role;
   `);
   async function run(operation, payload) {

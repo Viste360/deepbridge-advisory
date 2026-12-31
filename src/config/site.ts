@@ -19,8 +19,8 @@ export const siteConfig = {
     "https://formspree.io/f/mlgzpyqv",
   linkedInUrl: "https://www.linkedin.com/company/deepbridge-advisory",
   socialImagePath: seo.socialImagePath,
-  privacyVersion: "1.1",
-  privacyUpdated: "30 December 2026",
+  privacyVersion: "1.2",
+  privacyUpdated: "31 December 2026",
 } as const;
 
 export const primaryNavigation = [
