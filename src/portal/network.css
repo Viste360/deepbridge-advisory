@@ -9,7 +9,10 @@
   min-width: 0; padding: 24px; border: 0; background: #fff; margin: 0 0 24px;
 }
 .talent-filters label { display: grid; min-width: 0; gap: 8px; font-size: .83rem; font-weight: 600; }
-.talent-filters .talent-shortlist { display: flex; grid-column: span 2; align-items: center; }
+.talent-filters .talent-opportunity { grid-column: span 2; }
+.talent-interests { margin-top: 12px; color: #155d5c; font-size: .9rem; }
+.talent-interests ul { margin: 4px 0; padding-left: 1.15rem; line-height: 1.55; }
+.talent-filters .talent-shortlist { display: flex; align-items: center; }
 .talent-filters button, .talent-delete { background: none; padding: 4px 0; border: 0; color: #155d5c; font-size: .88rem; text-decoration: underline; }
 .talent-filters button { justify-self: end; grid-column: -2 / -1; }
 .talent-delete { color: var(--portal-danger); }
@@ -23,7 +26,7 @@
 @media (max-width: 660px) {
   .talent-profile { flex-direction: column; padding: 18px; }
   .talent-filters { grid-template-columns: minmax(0, 1fr); padding: 16px; }
-  .talent-filters .talent-shortlist { grid-column: auto; }
+  .talent-filters .talent-opportunity { grid-column: auto; }
   .talent-pool .portal-page-header h1 { font-size: 2rem; }
 }
 

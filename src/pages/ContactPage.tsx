@@ -10,6 +10,7 @@ import {
 } from "../content/contactValidation";
 import { ContactSubmissionTimeoutError, submitContactEnquiry } from "../content/contactSubmission";
 import { rolesById } from "../../shared/networkRoles";
+import { selectedOpportunities } from "../../shared/opportunities";
 import { RegistrationForm } from "../components/RegistrationForm";
 import { useLocale } from "../i18n";
 import { EnquiryChoice, type EnquiryType } from "../components/EnquiryChoice";
@@ -211,7 +212,7 @@ export function ContactPage() {
   const [searchParams] = useSearchParams();
   const location = useLocation();
   const navigate = useNavigate();
-  const requestedType = searchParams.get("type");
+  const requestedType = searchParams.get("type") ?? (selectedOpportunities(searchParams).length ? "consultant" : "client");
   const enquiryType: EnquiryType = requestedType === "consultant" || requestedType === "general" ? requestedType : "client";
 
   return (
@@ -242,6 +243,7 @@ export function ContactPage() {
             const next = new URLSearchParams(searchParams);
             next.set("type", type);
             next.delete("role");
+            next.delete("assignments");
             navigate({ pathname: location.pathname, search: `?${next}`, hash: location.hash }, {
               replace: true,
               preventScrollReset: true,
