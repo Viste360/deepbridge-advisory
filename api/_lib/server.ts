@@ -11,6 +11,7 @@ export interface PortalServerUser {
     full_name: string;
     role: "consultant" | "admin";
     access_status: "invited" | "active" | "revoked";
+    last_login_at: string | null;
   };
   accessToken: string;
 }
@@ -144,7 +145,7 @@ export async function requirePortalUser(
 
   const { data, error } = await admin
     .from("portal_profiles")
-    .select("id, email, full_name, role, access_status")
+    .select("id, email, full_name, role, access_status, last_login_at")
     .eq("id", user.id)
     .single();
   if (error || !data)
