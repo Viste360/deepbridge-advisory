@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { documentUploadFolder, requireDocumentProject } from "../../_lib/documentTarget.js";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import {
   enforceRateLimit,
@@ -34,6 +35,7 @@ export default async function handler(
       throw new PortalHttpError(400, "The maximum document size is 25 MB.");
 
     const admin = getSupabaseAdmin();
+    const assignmentId = await requireDocumentProject(admin, body.assignmentId);
     const { data: document, error: documentError } = await admin
       .from("documents")
       .select("id")
@@ -42,7 +44,7 @@ export default async function handler(
     if (documentError || !document)
       throw new PortalHttpError(404, "Document type not found.");
 
-    const storagePath = `source/${documentId}/${randomUUID()}.pdf`;
+    const storagePath = `${documentUploadFolder(documentId, assignmentId)}/${randomUUID()}.pdf`;
     const { data, error } = await admin.storage
       .from("portal-documents")
       .createSignedUploadUrl(storagePath, { upsert: false });

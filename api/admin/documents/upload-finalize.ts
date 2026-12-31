@@ -9,6 +9,7 @@ import {
   requirePortalUser,
 } from "../../_lib/server.js";
 import { requestMalwareScan } from "../../_lib/scanner.js";
+import { matchesDocumentTarget, requireDocumentProject } from "../../_lib/documentTarget.js";
 
 function cleanText(value: unknown, maximum: number) {
   return typeof value === "string" ? value.trim().slice(0, maximum) : "";
@@ -26,8 +27,7 @@ export default async function handler(
     const actor = await requirePortalUser(request, response, "admin");
     const body = await readJsonBody(request);
     const documentId = cleanText(body.documentId, 36);
-    const assignmentId = cleanText(body.assignmentId, 36);
-    const storagePath = cleanText(body.storagePath, 500);
+    const storagePath = typeof body.storagePath === "string" ? body.storagePath : "";
     const versionLabel = cleanText(body.versionLabel, 40);
     const originalFilename = cleanText(body.originalFilename, 240);
     const contentSha256 = cleanText(body.contentSha256, 64).toLowerCase();
@@ -35,9 +35,6 @@ export default async function handler(
       typeof body.sizeBytes === "number" ? Math.round(body.sizeBytes) : 0;
     if (
       !/^[0-9a-f-]{36}$/i.test(documentId) ||
-      !/^[0-9a-f-]{36}$/i.test(assignmentId) ||
-      !storagePath.startsWith(`source/${documentId}/`) ||
-      storagePath.includes("..") ||
       !versionLabel ||
       !originalFilename.toLowerCase().endsWith(".pdf") ||
       body.mimeType !== "application/pdf" ||
@@ -49,6 +46,10 @@ export default async function handler(
     }
 
     const admin = getSupabaseAdmin();
+    const assignmentId = await requireDocumentProject(admin, body.assignmentId);
+    if (!matchesDocumentTarget(storagePath, documentId, assignmentId)) {
+      throw new PortalHttpError(409, "This upload does not match the selected project. Refresh and upload again.");
+    }
     const { data: document, error: documentError } = await admin
       .from("documents")
       .select("id, category")
@@ -56,14 +57,6 @@ export default async function handler(
       .single();
     if (documentError || !document)
       throw new PortalHttpError(404, "Document type not found.");
-    const { data: assignment, error: assignmentError } = await admin
-      .from("assignments")
-      .select("id")
-      .eq("id", assignmentId)
-      .single();
-    if (assignmentError || !assignment)
-      throw new PortalHttpError(404, "Assignment not found.");
-
     const parts = storagePath.split("/");
     const filename = parts.pop() ?? "";
     const { data: stored, error: listError } = await admin.storage

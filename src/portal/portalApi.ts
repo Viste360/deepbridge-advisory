@@ -31,6 +31,8 @@ export interface AdminDocumentCatalogueItem {
     scanStatus: "pending" | "clean" | "infected" | "failed";
     locked: boolean;
     assignmentId?: string;
+    projectTitle?: string;
+    projectStatus?: string;
     effectiveAt: string;
     createdAt: string;
     originalFilename: string;
@@ -763,6 +765,8 @@ export async function listAdminDocumentCatalogue(): Promise<AdminDocumentCatalog
         ) as AdminDocumentCatalogueItem["versions"][number]["scanStatus"],
         locked: Boolean(version.locked_at),
         assignmentId: text(version.assignment_id) || undefined,
+        projectTitle: text(record(version.assignments).title) || undefined,
+        projectStatus: text(record(version.assignments).status) || undefined,
         effectiveAt: displayDate(version.effective_at),
         createdAt: text(version.created_at),
         originalFilename: text(version.original_filename),
@@ -1309,6 +1313,7 @@ export async function uploadAdminDocumentVersion(input: {
     "/api/admin/documents/upload-url",
     {
       documentId: input.documentId,
+      assignmentId: input.assignmentId,
       mimeType: input.file.type,
       sizeBytes: input.file.size,
     },

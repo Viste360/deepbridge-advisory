@@ -5266,6 +5266,7 @@ function AdminDocumentsPage() {
 
   async function handleVersionUpload(input: {
     document: AdminDocumentCatalogueItem;
+    project: DocumentProject;
     versionLabel: string;
     file: File;
     onProgress?: (progress: UploadProgress) => void;
@@ -5280,6 +5281,8 @@ function AdminDocumentsPage() {
                   {
                     id: `demo-${crypto.randomUUID()}`,
                     versionLabel: input.versionLabel,
+                    assignmentId: input.project.id,
+                    projectTitle: input.project.title,
                     scanStatus: "pending",
                     locked: false,
                     effectiveAt: new Date().toLocaleDateString("en-GB"),
@@ -5296,7 +5299,7 @@ function AdminDocumentsPage() {
     } else {
       await uploadAdminDocumentVersion({
         documentId: input.document.id,
-        assignmentId: snapshot.assignment.id,
+        assignmentId: input.project.id,
         versionLabel: input.versionLabel,
         file: input.file,
         onProgress: input.onProgress,
@@ -5305,7 +5308,7 @@ function AdminDocumentsPage() {
     }
     setMessage(
       scannerConfigured
-        ? `${input.document.title} v${input.versionLabel} uploaded. It will publish automatically after the security scan passes.`
+        ? `${input.document.title} v${input.versionLabel} uploaded for ${input.project.title}. It will publish automatically after the security scan passes.`
         : `${input.document.title} v${input.versionLabel} is stored privately. Publication is paused until the security scanner is connected.`,
     );
   }
@@ -5341,7 +5344,7 @@ function AdminDocumentsPage() {
       <PageHeader
         eyebrow="Administration"
         title="Document control"
-        description="Upload approved PDFs, preserve version history and publish each clean version to the assigned consultant."
+        description="Choose a project for each approved PDF and review its version history."
         action={
           <button
             className="portal-button portal-button-primary"
@@ -5380,7 +5383,7 @@ function AdminDocumentsPage() {
             <tr>
               <th>Document</th>
               <th>Type</th>
-              <th>Current version</th>
+              <th>Latest upload</th>
               <th>Publication status</th>
               <th>Action</th>
             </tr>
@@ -5389,7 +5392,9 @@ function AdminDocumentsPage() {
             {catalogue.map((document) => {
               const latest = document.versions[0];
               const statusLabel = latest?.locked
-                ? "Published"
+                ? latest.projectStatus && latest.projectStatus !== "active"
+                  ? "Inactive project"
+                  : "Published"
                 : latest?.scanStatus === "infected"
                   ? "Blocked"
                   : latest?.scanStatus === "failed"
@@ -5416,7 +5421,10 @@ function AdminDocumentsPage() {
                   <span>{document.description}</span>
                 </td>
                 <td>{categoryCopy[document.category].title}</td>
-                <td>{latest ? `v${latest.versionLabel}` : "Not uploaded"}</td>
+                <td>
+                  {latest ? `v${latest.versionLabel}` : "Not uploaded"}
+                  {latest?.projectTitle ? <span>{latest.projectTitle}</span> : null}
+                </td>
                 <td>
                   <span
                     className={`portal-status ${
@@ -5466,7 +5474,8 @@ function AdminDocumentsPage() {
                             <li key={version.id}>
                               <span>
                                 <strong>v{version.versionLabel}</strong>{" "}
-                                {version.locked ? "Published" : version.scanStatus}
+                                {version.locked ? "Verified" : version.scanStatus}
+                                {version.projectTitle ? ` · ${version.projectTitle}` : ""}
                               </span>
                               {!version.locked && version.scanStatus !== "clean" ? (
                                 <button
@@ -5513,6 +5522,8 @@ function AdminDocumentsPage() {
   );
 }
 
+type DocumentProject = Pick<AdminAssignment, "id" | "title" | "customerOrganisation" | "consultants">;
+
 function AdminDocumentUploadDialog({
   document,
   onClose,
@@ -5522,11 +5533,16 @@ function AdminDocumentUploadDialog({
   onClose: () => void;
   onUpload: (input: {
     document: AdminDocumentCatalogueItem;
+    project: DocumentProject;
     versionLabel: string;
     file: File;
     onProgress?: (progress: UploadProgress) => void;
   }) => Promise<void>;
 }) {
+  const { demo } = usePortal();
+  const [projects, setProjects] = useState<DocumentProject[] | null>(null);
+  const [projectId, setProjectId] = useState("");
+  const project = projects?.find((item) => item.id === projectId);
   const latestLabel = document.versions[0]?.versionLabel;
   const numericVersion = latestLabel?.match(/^(\d+)\.(\d+)$/);
   const suggestedVersion = numericVersion
@@ -5541,6 +5557,24 @@ function AdminDocumentUploadDialog({
   const [progress, setProgress] = useState<UploadProgress | null>(null);
 
   useEffect(() => {
+    let active = true;
+    const request = demo
+      ? Promise.resolve([{
+          id: consultantSnapshot.assignment.id,
+          title: consultantSnapshot.assignment.title,
+          customerOrganisation: consultantSnapshot.assignment.customer,
+          consultants: [consultantSnapshot.profile],
+        }])
+      : listAdminAssignments().then((items) => items.filter((item) => item.status === "active"));
+    request.then((items) => {
+      if (active) setProjects(items);
+    }).catch(() => {
+      if (active) setError("Projects could not be loaded. Close this form and try again.");
+    });
+    return () => { active = false; };
+  }, [demo]);
+
+  useEffect(() => {
     function closeOnEscape(event: KeyboardEvent) {
       if (event.key === "Escape" && !busy) onClose();
     }
@@ -5550,7 +5584,7 @@ function AdminDocumentUploadDialog({
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (!file) return;
+    if (!file || !project || busy) return;
     if (file.type !== "application/pdf") {
       setError("Choose a PDF file.");
       return;
@@ -5565,6 +5599,7 @@ function AdminDocumentUploadDialog({
     try {
       await onUpload({
         document,
+        project,
         versionLabel,
         file,
         onProgress: setProgress,
@@ -5613,15 +5648,38 @@ function AdminDocumentUploadDialog({
         </button>
         <p className="portal-kicker">Approved document version</p>
         <h2 id="document-upload-title">{document.title}</h2>
-        <p>
-          The PDF is stored privately, checksummed and scanned before it becomes
-          available to the consultant.
-        </p>
+        <p>Once the scan passes, every consultant assigned to the selected project can open this PDF.</p>
         <form className="portal-form" onSubmit={submit}>
+          <label htmlFor="document-project">Project</label>
+          <select
+            id="document-project"
+            value={projectId}
+            onChange={(event) => setProjectId(event.target.value)}
+            disabled={busy || !projects?.length}
+            required
+            aria-describedby="document-recipients"
+          >
+            <option value="">{projects ? "Choose an active project" : "Loading projects…"}</option>
+            {projects?.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.title}{item.customerOrganisation ? ` · ${item.customerOrganisation}` : ""}
+              </option>
+            ))}
+          </select>
+          <small id="document-recipients" aria-live="polite">
+            {project
+              ? project.consultants.length
+                ? `Current recipients (${project.consultants.length}) — ${project.consultants.map((person) => person.fullName || person.email).join(", ")}`
+                : "This project has no consultants. No one will receive this upload unless a consultant is assigned."
+              : projects?.length === 0
+                ? "Create an active project in Projects before uploading a PDF."
+                : "Check the recipients before uploading."}
+          </small>
           <label htmlFor="document-version">Version label</label>
           <input
             id="document-version"
             value={versionLabel}
+            disabled={busy}
             onChange={(event) => setVersionLabel(event.target.value)}
             required
             maxLength={40}
@@ -5631,6 +5689,7 @@ function AdminDocumentUploadDialog({
           <input
             id="approved-document-file"
             type="file"
+            disabled={busy}
             accept=".pdf,application/pdf"
             required
             onChange={(event) => setFile(event.target.files?.[0] ?? null)}
@@ -5654,7 +5713,7 @@ function AdminDocumentUploadDialog({
             <button
               className="portal-button portal-button-primary"
               type="submit"
-              disabled={!file || busy}
+              disabled={!project || !file || busy}
             >
               {busy ? "Uploading securely…" : "Upload and queue publication"}
             </button>

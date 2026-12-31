@@ -420,13 +420,18 @@ export default async function handler(
         })
         .eq("id", objectId)
         .select(
-          "id, document_id, assignment_id, documents!inner(category, title)",
+          "id, document_id, assignment_id, superseded_at, assignments(status)",
         )
         .single();
       if (versionError || !version)
         throw new PortalHttpError(404, "Document version not found.");
 
-      if (status === "clean" && version.assignment_id) {
+      const project = Array.isArray(version.assignments)
+        ? version.assignments[0]
+        : version.assignments;
+      const publish = status === "clean" && !version.superseded_at &&
+        version.assignment_id && project?.status === "active";
+      if (publish) {
         const { data: memberships, error: membershipError } = await admin
           .from("assignment_consultants")
           .select("consultants!inner(user_id)")
@@ -483,9 +488,11 @@ export default async function handler(
       await admin.from("audit_events").insert({
         actor_label: "Malware scanning service",
         action:
-          status === "clean"
+          publish
             ? "document_version_published"
-            : "document_scan_not_cleared",
+            : status === "clean"
+              ? "document_publication_skipped"
+              : "document_scan_not_cleared",
         object_type: "document_version",
         object_id: version.id,
         assignment_id: version.assignment_id,

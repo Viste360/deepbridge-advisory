@@ -20,7 +20,7 @@ export default async function handler(
     const { data, error } = await admin
       .from("documents")
       .select(
-        "id, slug, title, description, category, sort_order, document_versions(id, version_label, original_filename, size_bytes, malware_scan_status, locked_at, effective_at, created_at, assignment_id)",
+        "id, slug, title, description, category, sort_order, document_versions(id, version_label, original_filename, size_bytes, malware_scan_status, locked_at, effective_at, created_at, assignment_id, assignments(title, status))",
       )
       .order("sort_order")
       .order("created_at", {
