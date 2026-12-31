@@ -9,7 +9,6 @@ import {
   readJsonBody,
 } from "../_lib/server.js";
 import {
-  archivePdfToGoogleDrive,
   googleDriveArchiveConfigured,
 } from "../_lib/googleDrive.js";
 
@@ -108,10 +107,6 @@ export default async function handler(
         artifactKind === "certificate"
           ? "certificate_scan_status"
           : "final_scan_status";
-      const driveColumn =
-        artifactKind === "certificate"
-          ? "drive_certificate_file_id"
-          : "drive_final_file_id";
       const { data: version, error: versionError } = await admin
         .from("contract_versions")
         .update({ [statusColumn]: status, updated_at: now })
@@ -125,72 +120,12 @@ export default async function handler(
         .is("certificate_storage_path", null)
         .is("superseded_at", null)
         .select(
-          "id, contract_id, version_label, pending_final_storage_path, pending_certificate_storage_path, final_scan_status, certificate_scan_status, drive_source_file_id, drive_final_file_id, drive_certificate_file_id, contracts!inner(reference, title, requires_signature, assignment:assignments(programme, title), counterparty:organisations!contracts_counterparty_organisation_id_fkey(legal_name, trading_name))",
+          "id, contract_id, final_scan_status, certificate_scan_status",
         )
         .maybeSingle();
       if (versionError) throw versionError;
       // The scanner may retry a callback if the first response was lost.
       if (!version) return json(response, 200, { received: true });
-      const contract = Array.isArray(version.contracts)
-        ? version.contracts[0]
-        : version.contracts;
-      const assignment = Array.isArray(contract?.assignment)
-        ? contract.assignment[0]
-        : contract?.assignment;
-      const counterparty = Array.isArray(contract?.counterparty)
-        ? contract.counterparty[0]
-        : contract?.counterparty;
-      const folderPath = [
-        assignment
-          ? `${assignment.programme || "Project"} - ${assignment.title || "Contracts"}`
-          : "Contract Library",
-        counterparty?.trading_name || counterparty?.legal_name || "Unfiled Counterparty",
-        `${contract?.reference || "CONTRACT"} - ${contract?.title || "Contract"}`,
-      ];
-      const storagePath =
-        artifactKind === "certificate"
-          ? version.pending_certificate_storage_path
-          : version.pending_final_storage_path;
-      let driveFileId: string | null = version[driveColumn] || null;
-      let driveFailed = false;
-      if (
-        status === "clean" &&
-        !driveFileId &&
-        storagePath &&
-        googleDriveArchiveConfigured()
-      ) {
-        try {
-          const { data: file, error: downloadError } = await admin.storage
-            .from("contract-documents")
-            .download(storagePath);
-          if (downloadError || !file)
-            throw downloadError || new Error("Contract file was unavailable.");
-          driveFileId = await archivePdfToGoogleDrive({
-            filename: `${contract?.reference || "CONTRACT"}-${artifactKind}.pdf`,
-            data: Buffer.from(await file.arrayBuffer()),
-            description: `${contract?.title || "DeepBridge contract"} — ${artifactKind}`,
-            appProperties: {
-              deepbridgeContractId: version.contract_id,
-              deepbridgeContractVersionId: version.id,
-              artifactKind,
-            },
-            folderPath,
-          });
-        } catch {
-          driveFailed = true;
-        }
-      }
-      if (driveFileId || driveFailed) {
-        const { error: driveUpdateError } = await admin
-          .from("contract_versions")
-          .update({
-            ...(driveFileId ? { [driveColumn]: driveFileId } : {}),
-            drive_sync_status: driveFailed ? "failed" : "pending",
-            updated_at: now,
-          })
-          .eq("id", version.id);
-        if (driveUpdateError) throw driveUpdateError;
-      }
       if (version.final_scan_status === "clean" && version.certificate_scan_status === "clean") {
         await publishContractPack(admin, version.id);
       } else if (status !== "clean") {
@@ -213,7 +148,6 @@ export default async function handler(
           contract_id: version.contract_id,
           artifact_kind: artifactKind,
           status,
-          drive_archived: Boolean(driveFileId),
         },
       });
       return json(response, 200, { received: true });
@@ -237,61 +171,15 @@ export default async function handler(
         })
         .eq("id", objectId)
         .select(
-          "id, contract_id, version_label, source_storage_path, original_filename, contracts!inner(reference, title, requires_signature, assignment:assignments(programme, title), counterparty:organisations!contracts_counterparty_organisation_id_fkey(legal_name, trading_name))",
+          "id, contract_id, contracts!inner(requires_signature)",
         )
-        .single();
-      if (versionError || !version)
-        throw new PortalHttpError(404, "Contract version not found.");
+        .eq("malware_scan_status", "pending")
+        .maybeSingle();
+      if (versionError) throw versionError;
+      if (!version) return json(response, 200, { received: true });
       const contract = Array.isArray(version.contracts)
         ? version.contracts[0]
         : version.contracts;
-      const assignment = Array.isArray(contract?.assignment)
-        ? contract.assignment[0]
-        : contract?.assignment;
-      const counterparty = Array.isArray(contract?.counterparty)
-        ? contract.counterparty[0]
-        : contract?.counterparty;
-      const folderPath = [
-        assignment
-          ? `${assignment.programme || "Project"} - ${assignment.title || "Contracts"}`
-          : "Contract Library",
-        counterparty?.trading_name || counterparty?.legal_name || "Unfiled Counterparty",
-        `${contract?.reference || "CONTRACT"} - ${contract?.title || "Contract"}`,
-      ];
-      let driveFileId: string | null = null;
-      let driveFailed = false;
-      if (status === "clean" && driveConfigured) {
-        try {
-          const { data: file, error: downloadError } = await admin.storage
-            .from("contract-documents")
-            .download(version.source_storage_path);
-          if (downloadError || !file)
-            throw downloadError || new Error("Contract file was unavailable.");
-          driveFileId = await archivePdfToGoogleDrive({
-            filename: `${contract?.reference || "CONTRACT"}-v${version.version_label}.pdf`,
-            data: Buffer.from(await file.arrayBuffer()),
-            description: contract?.title || "DeepBridge contract",
-            appProperties: {
-              deepbridgeContractId: version.contract_id,
-              deepbridgeContractVersionId: version.id,
-              artifactKind: "source",
-            },
-            folderPath,
-          });
-        } catch {
-          driveFailed = true;
-        }
-        const { error: driveUpdateError } = await admin
-          .from("contract_versions")
-          .update({
-            drive_source_file_id: driveFileId,
-            drive_sync_status: driveFileId ? "synced" : "failed",
-            drive_synced_at: driveFileId ? now : null,
-            updated_at: now,
-          })
-          .eq("id", version.id);
-        if (driveUpdateError) throw driveUpdateError;
-      }
       const nextStatus =
         status === "clean"
           ? contract?.requires_signature
@@ -314,8 +202,7 @@ export default async function handler(
         metadata: {
           contract_id: version.contract_id,
           status,
-          drive_archived: Boolean(driveFileId),
-          drive_failed: driveFailed,
+          drive_queued: status === "clean" && driveConfigured,
         },
       });
       return json(response, 200, { received: true });
@@ -330,12 +217,13 @@ export default async function handler(
         .from("signature_envelopes")
         .update({ [statusColumn]: status, updated_at: now })
         .eq("id", objectId)
+        .not("provider_status", "in", "(completed,superseded)")
         .select(
           "id, assigned_document_id, provider, provider_status, pending_final_storage_path, pending_certificate_storage_path, final_scan_status, certificate_scan_status, assigned_documents!inner(consultant_id, assignment_id, document_versions!inner(documents!inner(slug)))",
         )
-        .single();
-      if (envelopeError || !envelope)
-        throw new PortalHttpError(404, "Signing artifact record not found.");
+        .maybeSingle();
+      if (envelopeError) throw envelopeError;
+      if (!envelope) return json(response, 200, { received: true });
 
       const finalStatus =
         artifactKind === "final" ? status : envelope.final_scan_status;

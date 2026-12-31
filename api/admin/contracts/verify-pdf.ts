@@ -12,7 +12,6 @@ import {
   requirePortalUser,
 } from "../../_lib/server.js";
 import {
-  archivePdfToGoogleDrive,
   googleDriveArchiveConfigured,
 } from "../../_lib/googleDrive.js";
 
@@ -38,7 +37,7 @@ export default async function handler(
     const admin = getSupabaseAdmin();
     const { data: version, error } = await admin
       .from("contract_versions")
-      .select("id, contract_id, version_label, source_storage_path, content_sha256, malware_scan_status, locked_at, contracts!inner(reference, title, requires_signature, assignment:assignments(programme, title), counterparty:organisations!contracts_counterparty_organisation_id_fkey(legal_name, trading_name))")
+      .select("id, contract_id, version_label, source_storage_path, content_sha256, malware_scan_status, locked_at, contracts!inner(requires_signature)")
       .eq("id", versionId)
       .single();
     if (error || !version)
@@ -93,39 +92,7 @@ export default async function handler(
     const contract = Array.isArray(version.contracts)
       ? version.contracts[0]
       : version.contracts;
-    const assignment = Array.isArray(contract?.assignment)
-      ? contract.assignment[0]
-      : contract?.assignment;
-    const counterparty = Array.isArray(contract?.counterparty)
-      ? contract.counterparty[0]
-      : contract?.counterparty;
-    const folderPath = [
-      assignment
-        ? `${assignment.programme || "Project"} - ${assignment.title || "Contracts"}`
-        : "Contract Library",
-      counterparty?.trading_name || counterparty?.legal_name || "Unfiled Counterparty",
-      `${contract?.reference || "CONTRACT"} - ${contract?.title || "Contract"}`,
-    ];
     const now = new Date().toISOString();
-    let driveFileId: string | null = null;
-    let driveFailed = false;
-    if (googleDriveArchiveConfigured()) {
-      try {
-        driveFileId = await archivePdfToGoogleDrive({
-          filename: `${contract?.reference || "CONTRACT"}-v${version.version_label}.pdf`,
-          data: Buffer.from(bytes),
-          description: contract?.title || "DeepBridge contract",
-          appProperties: {
-            deepbridgeContractId: version.contract_id,
-            deepbridgeContractVersionId: version.id,
-            artifactKind: "source",
-          },
-          folderPath,
-        });
-      } catch {
-        driveFailed = true;
-      }
-    }
     const [versionUpdate, contractUpdate] = await Promise.all([
       admin
         .from("contract_versions")
@@ -133,13 +100,7 @@ export default async function handler(
           malware_scan_status: "clean",
           malware_scanned_at: now,
           locked_at: now,
-          drive_source_file_id: driveFileId,
-          drive_sync_status: googleDriveArchiveConfigured()
-            ? driveFileId
-              ? "synced"
-              : "failed"
-            : "not_configured",
-          drive_synced_at: driveFileId ? now : null,
+          drive_sync_status: googleDriveArchiveConfigured() ? "pending" : "not_configured",
           updated_at: now,
         })
         .eq("id", version.id),
@@ -165,8 +126,7 @@ export default async function handler(
         verification: "pdf_structure_active_content_and_sha256",
         source_content_sha256: actualHash,
         external_scanner_status: version.malware_scan_status,
-        drive_archived: Boolean(driveFileId),
-        drive_failed: driveFailed,
+        drive_queued: googleDriveArchiveConfigured(),
       },
     });
     return json(response, 200, {

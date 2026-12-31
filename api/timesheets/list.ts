@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { getSupabaseForUser, handleApiError, json, requirePortalUser } from "../_lib/server.js";
+import { getSupabaseAdmin, getSupabaseForUser, handleApiError, json, requirePortalUser } from "../_lib/server.js";
+import { driveStatuses } from "../_lib/driveStatus.js";
 import { timesheetSelection, toTimesheet, type TimesheetRow } from "../_lib/timesheets.js";
 
 export default async function handler(request: IncomingMessage, response: ServerResponse) {
@@ -19,8 +20,12 @@ export default async function handler(request: IncomingMessage, response: Server
     ]);
     if (timesheets.error) throw timesheets.error;
     if (assignments.error) throw assignments.error;
+    const sheets = (timesheets.data as TimesheetRow[]).map(toTimesheet);
+    const archive = actor.profile.role === "admin"
+      ? await driveStatuses(getSupabaseAdmin(), "timesheet", sheets.filter(s => s.status === "approved").map(s => s.id))
+      : null;
     return json(response, 200, {
-      timesheets: (timesheets.data as TimesheetRow[]).map(toTimesheet),
+      timesheets: sheets.map(sheet => ({ ...sheet, driveStatus: archive?.get(sheet.id) })),
       assignments: assignments.data ?? [],
     });
   } catch (error) {

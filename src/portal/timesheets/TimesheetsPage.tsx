@@ -251,6 +251,12 @@ function TimesheetReview({ sheet, demo, refreshing, onUpdate, onBusy, onDirty, o
   return <section className="portal-panel timesheet-editor" aria-labelledby="timesheet-review-title"><div className="timesheet-section-heading"><div><p className="portal-kicker">{sheet.consultantName}</p><h2 id="timesheet-review-title">{weekLabel(sheet.weekStart)}</h2><p>{sheet.assignmentTitle}</p></div><Status sheet={sheet} /></div>
     <div className="timesheet-table-scroll"><table className="timesheet-history-table"><thead><tr><th scope="col">Day</th><th scope="col">Hours</th><th scope="col">Work notes</th></tr></thead><tbody>{sheet.entries.map((entry) => <tr key={entry.date}><td>{formatDate(entry.date, true)}</td><td>{entry.hours.toFixed(2)}</td><td className="timesheet-notes">{entry.notes || "—"}</td></tr>)}</tbody></table></div>
     <div className="timesheet-total"><span>Weekly total</span><strong>{sheet.totalHours.toFixed(2)} <small>hours</small></strong></div>
+    {sheet.driveStatus ? <p className="portal-form-message neutral" role="status">
+      {sheet.driveStatus === "synced" ? "Approved CSV saved in Google Drive" : <>
+        {sheet.driveStatus === "retry" ? "Google Drive will retry automatically." : "Saving approved CSV to Google Drive…"}{" "}
+        <button type="button" disabled={busy || refreshing} onClick={() => void onReload()}>Check status</button>
+      </>}
+    </p> : null}
     {sheet.reviewNote ? <p className="portal-form-message neutral"><strong>Review note:</strong> {sheet.reviewNote}</p> : null}
     {error ? <p className="portal-form-message error" role="alert">{error} {reloadSuggested ? <button type="button" disabled={busy || refreshing} onClick={() => void onReload()}>Reload saved timesheets</button> : null}</p> : null}
     {sheet.status === "submitted" ? <label className="timesheet-review-note">Review note <span>(required when requesting changes)</span><textarea value={note} maxLength={2000} rows={3} disabled={busy || refreshing} onChange={(event) => { setNote(event.target.value); onDirty(Boolean(event.target.value.trim())); }} placeholder="Let the consultant know if anything needs correcting." /></label> : null}

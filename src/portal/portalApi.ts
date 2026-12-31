@@ -169,6 +169,7 @@ export interface AdminSigningItem {
   publicationReady: boolean;
   provider?: "google_workspace" | "manual_upload";
   providerStatus?: string;
+  driveStatus?: string;
   sentAt?: string;
   consultantSignedAt?: string;
   completedAt?: string;
@@ -1429,6 +1430,7 @@ export async function listAdminSigningItems(): Promise<AdminSigningItem[]> {
             ? "google_workspace"
             : undefined,
       providerStatus: text(envelope.provider_status) || undefined,
+      driveStatus: text(envelope.drive_status) || undefined,
       sentAt: displayDateTime(envelope.sent_at) || undefined,
       consultantSignedAt:
         displayDateTime(envelope.consultant_signed_at) || undefined,

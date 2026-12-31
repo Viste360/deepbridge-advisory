@@ -267,64 +267,6 @@ export async function ensureGoogleDriveFolderPath(
   return parentId;
 }
 
-async function moveGoogleDriveFile(
-  token: string,
-  fileId: string,
-  targetFolderId: string,
-) {
-  const current = await fetch(
-    `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?supportsAllDrives=true&fields=parents`,
-    { headers: { authorization: `Bearer ${token}` } },
-  );
-  const currentResult = (await current.json()) as {
-    parents?: string[];
-    error?: { message?: string };
-  };
-  if (!current.ok)
-    throw new Error(
-      currentResult.error?.message || "The archived Drive file could not be read.",
-    );
-  const previousParents = (currentResult.parents || []).filter(
-    (parent) => parent !== targetFolderId,
-  );
-  if (!previousParents.length && currentResult.parents?.includes(targetFolderId))
-    return;
-  const parameters = new URLSearchParams({
-    supportsAllDrives: "true",
-    addParents: targetFolderId,
-    fields: "id,parents",
-  });
-  if (previousParents.length)
-    parameters.set("removeParents", previousParents.join(","));
-  const update = await fetch(
-    `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?${parameters.toString()}`,
-    { method: "PATCH", headers: { authorization: `Bearer ${token}` } },
-  );
-  if (!update.ok) {
-    const result = (await update.json()) as { error?: { message?: string } };
-    throw new Error(
-      result.error?.message || "The archived Drive file could not be moved.",
-    );
-  }
-}
-
-export async function archivePdfToGoogleDrive(input: {
-  filename: string;
-  data: Buffer;
-  description: string;
-  appProperties: Record<string, string>;
-  folderPath?: string[];
-}) {
-  const { folderId } = driveConfiguration();
-  if (!folderId)
-    throw new Error("The Google Drive contracts folder is not configured.");
-  const token = await getAccessToken();
-  const targetFolderId = input.folderPath?.length
-    ? await ensureGoogleDriveFolderPath(token, folderId, input.folderPath)
-    : folderId;
-  return uploadDriveFile(token, targetFolderId, { ...input, mimeType: "application/pdf" });
-}
-
 export async function uploadDriveFile(token: string, targetFolderId: string, input: {
   id?: string;
   data: Buffer;
@@ -373,22 +315,4 @@ export async function uploadDriveFile(token: string, targetFolderId: string, inp
       result.error?.message || "The contract could not be archived in Drive.",
     );
   return result.id;
-}
-
-export async function organiseGoogleDriveFiles(input: {
-  fileIds: string[];
-  folderPath: string[];
-}) {
-  const { folderId } = driveConfiguration();
-  if (!folderId)
-    throw new Error("The Google Drive contracts folder is not configured.");
-  const token = await getAccessToken();
-  const targetFolderId = await ensureGoogleDriveFolderPath(
-    token,
-    folderId,
-    input.folderPath,
-  );
-  for (const fileId of input.fileIds.filter(Boolean))
-    await moveGoogleDriveFile(token, fileId, targetFolderId);
-  return targetFolderId;
 }

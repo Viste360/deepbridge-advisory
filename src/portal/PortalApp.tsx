@@ -2738,8 +2738,8 @@ function AdminContractsPage() {
         : { synced: true, copiedFiles: 0 };
       setMessage(
         result.synced
-          ? `${contract.reference} is archived in its project and counterparty folder in Google Drive.`
-          : `${contract.reference} copied ${result.copiedFiles} file(s). Remaining clean artifacts will be added automatically.`,
+          ? `${contract.reference} is verified in Google Drive.`
+          : `${contract.reference} is waiting for Drive verification. The portal will retry automatically.`,
       );
       if (!demo) await refresh();
     } catch (driveError) {
@@ -6737,6 +6737,9 @@ function AdminSigningPage() {
                         ? "Manual signed-PDF fallback"
                         : item.sentAt ?? "No Google request recorded"}
                     </span>
+                    {item.driveStatus && <span>{item.driveStatus === "synced"
+                      ? "Signed PDF and certificate saved in Google Drive"
+                      : item.driveStatus === "retry" ? "Google Drive will retry automatically" : "Saving to Google Drive…"}</span>}
                   </td>
                   <td>
                     {finalSecurityCheck ? (
