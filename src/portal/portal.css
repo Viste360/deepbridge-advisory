@@ -3227,7 +3227,14 @@
   }
 
   .portal-account > button {
-    display: none;
+    flex: none;
+    min-height: 44px;
+    padding: 0 10px;
+    border: 1px solid var(--portal-line);
+    border-radius: 6px;
+    font-size: 0.8rem;
+    text-decoration: none;
+    white-space: nowrap;
   }
 
   .portal-menu-backdrop {
