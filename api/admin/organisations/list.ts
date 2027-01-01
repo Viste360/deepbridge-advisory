@@ -1,4 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { retiredQa } from "../../_lib/retiredQa.js";
 import {
   getSupabaseAdmin,
   handleApiError,
@@ -22,6 +23,7 @@ export default async function handler(
       .select(
         "id, legal_name, trading_name, company_number, country_code, organisation_type, relationship_types, registered_address, website, tax_number, notes, active, created_at, organisation_contacts(id, full_name, email, job_title, phone, is_primary)",
       )
+      .not("id", "in", retiredQa.organisations)
       .order("legal_name");
     if (error) throw error;
     return json(response, 200, { organisations: data ?? [] });

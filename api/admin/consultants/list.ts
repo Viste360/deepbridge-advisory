@@ -1,4 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { retiredQa } from "../../_lib/retiredQa.js";
 import {
   getSupabaseAdmin,
   handleApiError,
@@ -24,6 +25,7 @@ export default async function handler(
         "id, email, full_name, business_name, access_status, last_login_at, created_at",
       )
       .eq("role", "consultant")
+      .not("id", "in", retiredQa.consultants)
       .order("created_at", { ascending: false });
     if (profilesError) throw profilesError;
 

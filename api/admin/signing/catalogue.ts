@@ -1,4 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { retiredQa } from "../../_lib/retiredQa.js";
 import { driveStatuses } from "../../_lib/driveStatus.js";
 import {
   getSupabaseAdmin,
@@ -25,6 +26,7 @@ export default async function handler(
         "id, consultant_id, assignment_id, status, completed_at, document_versions!inner(version_label, malware_scan_status, locked_at, documents!inner(slug, title, category))",
       )
       .eq("document_versions.documents.category", "signature")
+      .not("consultant_id", "in", retiredQa.consultants)
       .order("assigned_at", { ascending: false });
     if (assignedError) throw assignedError;
 
