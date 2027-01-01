@@ -11,6 +11,8 @@ To upload your own record:
 3. Add a service summary and invoice reference if useful, then upload the record.
 4. The saved record appears in your history. Its PDF is available to you and DeepBridge administrators once its security check clears. If that check cannot complete, use **Retry security check**; a failed check does not make the file available for download.
 
+Once the security check clears, DeepBridge also archives the submitted PDF in its restricted Google Drive. The archive receipt confirms storage only. Invoice review is separate.
+
 Keep the contents factual and consistent with the agreed services and billing basis. Choosing a supplier-owned template or using this portal does not itself determine employment or supplier status.
 
 To use the weekly form:

@@ -93,6 +93,23 @@ submitted metadata and PDF hash and records submission and scan events in the
 audit history. There are no direct browser storage read or write policies for
 this bucket: uploads and cleared downloads use scoped signed URLs.
 
+### Supplier PDF archive
+
+Deploy the Drive worker before applying the `queue_clean_supplier_pdfs`
+migration. When a submitted PDF clears scanning, the database adds one job
+to the existing private Drive queue. Earlier submissions are left in place.
+The worker checks the scan verdict, owner, path, length and SHA-256 digest
+against the original submission before transferring the file.
+
+New files go under `GOOGLE_DRIVE_TIMESHEETS_FOLDER_ID` in
+`Supplier submissions / <period start year> / <consultant ID>`.
+Keep this folder restricted to the company and archive service.
+Identical bytes reuse the existing verified file ID. Retries reuse the
+reservation. A `drive_archive_verified` audit event links the
+`supplier_service_record` ID to its Drive file ID and digest.
+Submission and scan clearance do not indicate approval for payment.
+Weekly timesheet CSVs still require approval.
+
 ### Scanner compatibility
 
 All four required scanner variable names are configured in production:

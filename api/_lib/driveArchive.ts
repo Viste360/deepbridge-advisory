@@ -2,12 +2,13 @@ import { createHash } from "node:crypto";
 import { timesheetsCsv, type CsvTimesheet } from "../../shared/timesheetCsv.js";
 import { getSupabaseAdmin } from "./server.js";
 import { ensureGoogleDriveFolderPath, getAccessToken, uploadDriveFile } from "./googleDrive.js";
+import { serviceRecordBucket, serviceRecordMaxBytes } from "./service-records.js";
 
 type Admin = ReturnType<typeof getSupabaseAdmin>;
 type Job = {
   id: string;
   lease_id: string;
-  category: "contract" | "agreement" | "timesheet";
+  category: "contract" | "agreement" | "timesheet" | "supplier";
   record_id: string;
   artifact: "source" | "final" | "certificate" | "csv";
   storage_path: string;
@@ -49,6 +50,25 @@ async function download(admin: Admin, bucket: string, path: string) {
 // filename or list of recipient folders through the public HTTP endpoint.
 async function loadPayload(admin: Admin, job: Job): Promise<Payload> {
   const id = job.record_id;
+  if (job.category === "supplier") {
+    const { data: row, error } = await admin.from("supplier_service_records")
+      .select("consultant_id,period_start,period_end,storage_path,original_filename,mime_type,size_bytes,content_sha256")
+      .eq("id", id).eq("status", "submitted").eq("scan_status", "clean")
+      .not("submitted_at", "is", null).not("scanned_at", "is", null).single();
+    if (error || !row || job.artifact !== "source" || !job.expected_sha256 ||
+        row.content_sha256 !== job.expected_sha256 || row.mime_type !== "application/pdf" ||
+        row.size_bytes < 1 || row.size_bytes > serviceRecordMaxBytes ||
+        row.storage_path !== job.storage_path || row.storage_path !== `${row.consultant_id}/${id}.pdf`)
+      throw new Error("Supplier PDF not cleared");
+    const data = await download(admin, serviceRecordBucket, row.storage_path);
+    if (data.length !== row.size_bytes) throw new Error("Supplier PDF length changed");
+    const title = safeName(row.original_filename.replace(/\.pdf$/i, "")) || "Service record";
+    return {
+      data, mimeType: "application/pdf", root: folderId("GOOGLE_DRIVE_TIMESHEETS_FOLDER_ID"),
+      folders: ["Supplier submissions", row.period_start.slice(0, 4), row.consultant_id],
+      filename: `${row.period_start} to ${row.period_end} - ${title} - ${id.slice(0, 8)}.pdf`,
+    };
+  }
   if (job.category === "timesheet") {
     const s = job.sheet;
     if (!s || s.status !== "approved" || s.entries.length !== 7 || job.artifact !== "csv")
