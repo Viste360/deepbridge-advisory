@@ -27,6 +27,7 @@ import {
   safePortalNext,
 } from "../../shared/portalRedirect";
 import { contractNeedsRefresh, contractProgress, packResultMessage } from "./contractProgress";
+import { isFinalSecurityCheck, signingOverview } from "./signingOverview";
 import { NetworkPage } from "./NetworkPage";
 import { TimesheetsPage } from "./timesheets/TimesheetsPage";
 import {
@@ -1774,7 +1775,7 @@ const adminPortalGuide = [
     number: "2",
     title: "Prepare the consultant",
     description:
-      "Check the consultant's legal name, company and email. Keep the test email until the pack is ready, then change it before inviting them.",
+      "Check the consultant's legal name, company and email. Confirm the recipient before sending the invitation.",
     to: "/admin/consultants",
     action: "Open consultants",
   },
@@ -1822,6 +1823,10 @@ const adminPortalGuide = [
 
 function AdminDashboard() {
   const { snapshot, demo } = usePortal();
+  const [signing, setSigning] = useState(() =>
+    demo ? signingOverview(createDemoSigningItems(snapshot.documents)) : null,
+  );
+  const [signingFailed, setSigningFailed] = useState(false);
   const [consultants, setConsultants] = useState<AdminConsultant[]>(
     demo
       ? [
@@ -1839,12 +1844,24 @@ function AdminDashboard() {
       : [],
   );
   const [consultantsLoading, setConsultantsLoading] = useState(!demo);
+  const [consultantsFailed, setConsultantsFailed] = useState(false);
   useEffect(() => {
     if (demo) return;
     let active = true;
+    // Load on each visit so a document completed in Signing leaves the queue.
+    void listAdminSigningItems()
+      .then((items) => {
+        if (active) setSigning(signingOverview(items));
+      })
+      .catch(() => {
+        if (active) setSigningFailed(true);
+      });
     void listAdminConsultants()
       .then((items) => {
         if (active) setConsultants(items);
+      })
+      .catch(() => {
+        if (active) setConsultantsFailed(true);
       })
       .finally(() => {
         if (active) setConsultantsLoading(false);
@@ -1857,12 +1874,10 @@ function AdminDashboard() {
     (consultant) => consultant.accessStatus === "active",
   );
   const primaryConsultant = activeConsultants[0];
+  const assignment = demo ? snapshot.assignment : primaryConsultant?.assignment;
   const outstanding = snapshot.compliance.filter((item) =>
     ["uploaded", "under_review"].includes(item.status),
-  ).length;
-  const signed = snapshot.documents.filter(
-    (item) => item.status === "completed",
-  ).length;
+  );
   return (
     <>
       <PageHeader
@@ -1881,27 +1896,31 @@ function AdminDashboard() {
       <section className="portal-admin-stats">
         <article>
           <p>Active consultants</p>
-          <strong>{consultantsLoading ? "—" : activeConsultants.length}</strong>
+          <strong>{consultantsLoading || consultantsFailed ? "—" : activeConsultants.length}</strong>
           <span>
             {consultantsLoading
               ? "Loading secure records"
+              : consultantsFailed ? "Consultants unavailable"
               : primaryConsultant?.fullName ?? "No active consultants"}
           </span>
         </article>
         <article>
           <p>Compliance review</p>
-          <strong>{outstanding}</strong>
+          <strong>{outstanding.length}</strong>
           <span>files awaiting action</span>
         </article>
         <article>
           <p>Signed documents</p>
-          <strong>{signed}</strong>
-          <span>of 3 signature items</span>
+          <strong>{signing?.signed ?? "—"}</strong>
+          <span>
+            {signing ? `of ${signing.total} signature items`
+              : signingFailed ? "Signing status unavailable" : "Loading signing status"}
+          </span>
         </article>
         <article>
           <p>Start date</p>
-          <strong className="portal-stat-date">3 Aug</strong>
-          <span>2026 · Kleintettau</span>
+          <strong className="portal-stat-date">{assignment?.startDate || "—"}</strong>
+          <span>{assignment?.location || (consultantsLoading || consultantsFailed ? "" : "No assignment")}</span>
         </article>
       </section>
       <section
@@ -1932,10 +1951,9 @@ function AdminDashboard() {
         <div className="portal-admin-guide-rules">
           <strong>Safe record handling</strong>
           <p>
-            Test with your own email first. Change the consultant email only
-            when the final invitation is ready. Supersede or add a new version
-            instead of deleting completed records, and never share restricted
-            identity, banking or tax folders through a public Drive link.
+            Verify the recipient and document pack before sending an invitation.
+            Keep completed records when adding a new version. Never share
+            restricted identity, banking or tax folders through a public Drive link.
           </p>
         </div>
       </section>
@@ -1945,56 +1963,54 @@ function AdminDashboard() {
             <p className="portal-card-label">Priority queue</p>
             <h2>Actions requiring review</h2>
           </div>
+          <Link className="portal-arrow-link" to="/admin/signing">
+            Open signing <span aria-hidden="true">→</span>
+          </Link>
         </div>
         <div className="portal-action-list">
-          {snapshot.compliance
-            .filter((item) => ["uploaded", "under_review"].includes(item.status))
-            .map((item) => (
-              <Link
-                className="portal-action-row"
-                to="/admin/compliance"
-                key={item.id}
-              >
-                <span className="portal-action-icon upload" aria-hidden="true">
-                  ↑
-                </span>
-                <span>
-                  <strong>{item.title}</strong>
-                  <small>
-                    {primaryConsultant?.fullName ?? "Consultant"} · Uploaded{" "}
-                    {item.uploadedAt}
-                  </small>
-                </span>
-                <StatusPill status={item.status} />
-                <span aria-hidden="true">→</span>
-              </Link>
-            ))}
-          <Link className="portal-action-row" to="/admin/documents">
-            <span className="portal-action-icon signature" aria-hidden="true">
-              ↗
-            </span>
-            <span>
-              <strong>Statement of Work</strong>
-              <small>
-                {primaryConsultant
-                  ? `${primaryConsultant.fullName} · Review signing status`
-                  : "Review signing status"}
-              </small>
-            </span>
-            <StatusPill status="awaiting_deepbridge" />
-            <span aria-hidden="true">→</span>
-          </Link>
-          <Link className="portal-action-row" to="/admin/signing">
-            <span className="portal-action-icon signature" aria-hidden="true">
-              G
-            </span>
-            <span>
-              <strong>Google Workspace signing</strong>
-              <small>Send requests and import completed signing packs</small>
-            </span>
-            <StatusPill status="active" />
-            <span aria-hidden="true">→</span>
-          </Link>
+          {outstanding.map((item) => (
+            <Link
+              className="portal-action-row"
+              to="/admin/compliance"
+              key={item.id}
+            >
+              <span className="portal-action-icon upload" aria-hidden="true">
+                ↑
+              </span>
+              <span>
+                <strong>{item.title}</strong>
+                <small>
+                  {item.consultantName || "Consultant"}
+                  {item.uploadedAt && ` · Uploaded ${item.uploadedAt}`}
+                </small>
+              </span>
+              <StatusPill status={item.status} />
+              <span aria-hidden="true">→</span>
+            </Link>
+          ))}
+          {signing?.awaiting.map((item) => (
+            <Link className="portal-action-row" to="/admin/signing" key={item.id}>
+              <span className="portal-action-icon signature" aria-hidden="true">↗</span>
+              <span>
+                <strong>{item.title}</strong>
+                <small>{item.consultantName || "Consultant"} · Review for countersignature</small>
+              </span>
+              <StatusPill status={item.status} />
+              <span aria-hidden="true">→</span>
+            </Link>
+          ))}
+          {signingFailed ? (
+            <p className="portal-form-message error" role="alert">
+              Signing status could not be loaded. Open Signing to check for pending documents.
+            </p>
+          ) : !signing ? (
+            <p className="portal-empty-row" role="status">Checking signing status…</p>
+          ) : !outstanding.length && !signing.awaiting.length ? (
+            <div className="portal-empty-row">
+              <span aria-hidden="true">✓</span>
+              <p>No compliance files or countersignatures are awaiting your review.</p>
+            </div>
+          ) : null}
         </div>
       </section>
     </>
@@ -5897,24 +5913,6 @@ function createDemoSigningItems(
 }
 
 const SIGNING_SCAN_STALE_MS = 5 * 60 * 1_000;
-
-function isFinalSecurityCheck(item: AdminSigningItem) {
-  if (item.status === "completed" || item.providerStatus === "completed")
-    return false;
-  if (
-    item.providerStatus?.includes("source_security_review") ||
-    item.providerStatus === "consultant_upload_security_review"
-  )
-    return false;
-  return (
-    item.providerStatus === "security_review" ||
-    item.providerStatus === "security_review_retry_needed" ||
-    item.providerStatus === "security_review_failed" ||
-    item.certificateScanStatus === "pending" ||
-    item.certificateScanStatus === "failed" ||
-    item.certificateScanStatus === "infected"
-  );
-}
 
 function isSecurityCheckStale(item: AdminSigningItem) {
   if (item.providerStatus !== "security_review" || !item.scanUpdatedAt)

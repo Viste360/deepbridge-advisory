@@ -1,4 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { retiredQa } from "../_lib/retiredQa.js";
 import {
   getSupabaseForUser,
   handleApiError,
@@ -30,7 +31,12 @@ export default async function handler(
         .select("*")
         .eq("id", actor.user.id)
         .single(),
-      supabase.from("portal_assignment_summary").select("*").limit(1).maybeSingle(),
+      supabase
+        .from("portal_assignment_summary")
+        .select("*")
+        .not("id", "in", retiredQa.projects)
+        .limit(1)
+        .maybeSingle(),
       supabase
         .from("portal_document_summary")
         .select("*")
@@ -39,11 +45,17 @@ export default async function handler(
       supabase
         .from("portal_compliance_summary")
         .select("*")
+        .not("consultant_id", "in", retiredQa.consultants)
         .order("sort_order"),
-      supabase
-        .from("portal_onboarding_summary")
-        .select("*")
-        .order("sort_order"),
+      // The summary view omits consultant_id. Use the same projection with
+      // the signed-in admin's RLS client so we can exclude retired tasks.
+      actor.profile.role === "admin"
+        ? supabase
+            .from("onboarding_tasks")
+            .select("id, title, description, complete, internal, sort_order")
+            .not("consultant_id", "in", retiredQa.consultants)
+            .order("sort_order")
+        : supabase.from("portal_onboarding_summary").select("*").order("sort_order"),
       supabase
         .from("audit_events")
         .select("id, action, object_type, object_id, created_at, actor_label")
