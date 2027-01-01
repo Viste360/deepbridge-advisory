@@ -35,17 +35,20 @@ export default async function handler(
         .from("portal_assignment_summary")
         .select("*")
         .not("id", "in", retiredQa.projects)
+        .eq("portal_is_test", false)
         .limit(1)
         .maybeSingle(),
       supabase
         .from("portal_document_summary")
         .select("*")
         .neq("status", "superseded")
+        .eq("portal_is_test", false)
         .order("sort_order"),
       supabase
         .from("portal_compliance_summary")
         .select("*")
         .not("consultant_id", "in", retiredQa.consultants)
+        .eq("portal_is_test", false)
         .order("sort_order"),
       // The summary view omits consultant_id. Use the same projection with
       // the signed-in admin's RLS client so we can exclude retired tasks.
@@ -54,8 +57,13 @@ export default async function handler(
             .from("onboarding_tasks")
             .select("id, title, description, complete, internal, sort_order")
             .not("consultant_id", "in", retiredQa.consultants)
+            .eq("portal_is_test", false)
             .order("sort_order")
-        : supabase.from("portal_onboarding_summary").select("*").order("sort_order"),
+        : supabase
+            .from("portal_onboarding_summary")
+            .select("*")
+            .eq("portal_is_test", false)
+            .order("sort_order"),
       supabase
         .from("audit_events")
         .select("id, action, object_type, object_id, created_at, actor_label")

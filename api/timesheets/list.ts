@@ -11,12 +11,14 @@ export default async function handler(request: IncomingMessage, response: Server
   try {
     const actor = await requirePortalUser(request, response);
     const client = getSupabaseForUser(actor.accessToken);
-    // RLS limits consultants to their own records; active admins can review all.
-    let query = client.from("timesheets").select(timesheetSelection);
+    // Both the review queue and CSV export use this same RLS-scoped list.
+    let query = client.from("timesheets").select(timesheetSelection)
+      .eq("portal_is_test", false);
     if (actor.profile.role !== "admin") query = query.eq("consultant_id", actor.user.id);
     const [timesheets, assignments] = await Promise.all([
       query.order("week_start", { ascending: false }).order("created_at", { ascending: false }),
-      client.from("assignments").select("id, title, programme").eq("status", "active").order("title"),
+      client.from("assignments").select("id, title, programme")
+        .eq("status", "active").eq("portal_is_test", false).order("title"),
     ]);
     if (timesheets.error) throw timesheets.error;
     if (assignments.error) throw assignments.error;

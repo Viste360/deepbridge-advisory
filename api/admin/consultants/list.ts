@@ -26,6 +26,7 @@ export default async function handler(
       )
       .eq("role", "consultant")
       .not("id", "in", retiredQa.consultants)
+      .eq("portal_is_test", false)
       .order("created_at", { ascending: false });
     if (profilesError) throw profilesError;
 
@@ -48,6 +49,7 @@ export default async function handler(
             "consultant_id, assignment_id, assigned_at, removed_at, assignments!inner(id, title, primary_location, start_date, status)",
           )
           .in("consultant_id", consultantIds)
+          .eq("portal_is_test", false)
           .is("removed_at", null)
           .order("assigned_at", { ascending: false })
       : { data: [], error: null };
@@ -57,6 +59,7 @@ export default async function handler(
       admin
         .from("onboarding_tasks")
         .select("consultant_id, assignment_id, complete")
+        .eq("portal_is_test", false)
         .in("consultant_id", profileIds),
       admin
         .from("assigned_documents")
@@ -64,6 +67,7 @@ export default async function handler(
           "id, consultant_id, assignment_id, status, assigned_at, superseded_at, document_versions!inner(version_label, documents!inner(id, slug, title, category, sort_order))",
         )
         .in("consultant_id", profileIds)
+        .eq("portal_is_test", false)
         .order("assigned_at", { ascending: false }),
     ]);
     if (tasksResult.error) throw tasksResult.error;

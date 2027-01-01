@@ -245,6 +245,34 @@ Point `portal.deepbridgeadvisory.com` to the reviewed production deployment
 only after preview approval. Verify the portal-specific `X-Robots-Tag`,
 `Cache-Control`, `Referrer-Policy`, CSP and robots response after the DNS change.
 
+## Keeping rehearsals out of the working lists
+
+Start a rehearsal name or identifier with `DB-QA-` followed by a unique run ID,
+for example `DB-QA-2027-01-15-A`. The match ignores case. Use these fields
+when creating test data.
+
+| Record | Where to put the marker |
+| --- | --- |
+| Consultant or organisation | Consultant name, business name, legal name or trading name |
+| Assignment | Title or programme |
+| Contract or document | Title, reference, version label or PDF filename |
+| Weekly timesheet | Start a day's notes or the review note with the marker |
+| Supplier record | PDF filename, summary or invoice reference |
+| Talent registration | Name, message or an address such as `run@example.invalid` |
+
+The portal also recognises `[TEST]`, `TEST ONLY`, earlier rehearsal names,
+reserved test email domains and DeepBridge test aliases. A consultant or
+project marker covers linked work, including compliance and signing. A test
+consultant on a real project does not hide their colleagues. A QA role, an
+ordinary mention of testing, a zero rate or a revoked account alone stays visible.
+
+These are read filters. They apply before counting, paging and weekly CSV
+export. Keep the marker in place for as long as a record is a rehearsal.
+The normal retention rules, audit events, Drive archiving, invitations and
+other side effects still apply. Use isolated fixtures for workflows that
+need visible sample data. Keep live consultant invitations separate from
+rehearsal accounts.
+
 ## Initial Roland onboarding
 
 After the production environment is connected:
@@ -263,9 +291,9 @@ After the production environment is connected:
 6. Send each Google signing request only after its approved source version has
    passed the portal publication checks.
 
-After the test is complete, open **Administration → Consultants → Manage
-consultant**. Replace the test email with Roland's confirmed business email,
-choose only the documents that belong in his active package, save, and use
+Open **Administration → Consultants → Manage consultant** for the live
+account. Verify the consultant's confirmed business email, choose only
+the documents that belong in the active package, save, and use
 **Send documents-ready link**. Unfinished items that are unchecked are removed
 from his active portal package. Completed agreements cannot be deleted or
 detached because their signed copy and audit history must remain intact.

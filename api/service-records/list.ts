@@ -14,11 +14,13 @@ export default async function handler(request: IncomingMessage, response: Server
     let query = client.from("supplier_service_records")
       .select(serviceRecordSelection)
       .eq("status", "submitted")
+      .eq("portal_is_test", false)
       .neq("id", retiredQa.supplierUpload);
     if (actor.profile.role !== "admin") query = query.eq("consultant_id", actor.user.id);
     const [records, assignments] = await Promise.all([
       query.order("created_at", { ascending: false }),
-      client.from("assignments").select("id, title, programme").eq("status", "active").order("title"),
+      client.from("assignments").select("id, title, programme")
+        .eq("status", "active").eq("portal_is_test", false).order("title"),
     ]);
     if (records.error) throw records.error;
     if (assignments.error) throw assignments.error;

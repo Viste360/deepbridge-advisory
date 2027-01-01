@@ -23,15 +23,18 @@ export default async function handler(
         .from("assignments")
         .select("id, title, programme, primary_location, start_date, expected_end_display, currency, status, contracting_organisation_id, customer_organisation_id, end_customer_organisation_id, contracting:organisations!assignments_contracting_organisation_id_fkey(id, legal_name, trading_name), customer:organisations!assignments_customer_organisation_id_fkey(id, legal_name, trading_name), end_customer:organisations!assignments_end_customer_organisation_id_fkey(id, legal_name, trading_name)")
         .not("id", "in", retiredQa.projects)
+        .eq("portal_is_test", false)
         .order("created_at", { ascending: false }),
       admin
         .from("assignment_consultants")
         .select("assignment_id, consultant_id, removed_at, consultants!inner(id, user_id, legal_name, business_name)")
-        .is("removed_at", null),
+        .is("removed_at", null)
+        .eq("portal_is_test", false),
       admin
         .from("contracts")
         .select("id, assignment_id, reference, title, status, contract_type, counterparty:organisations!contracts_counterparty_organisation_id_fkey(id, legal_name, trading_name)")
         .not("assignment_id", "is", null)
+        .eq("portal_is_test", false)
         .neq("status", "archived")
         .order("updated_at", { ascending: false }),
     ]);

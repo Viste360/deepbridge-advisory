@@ -1,6 +1,6 @@
-// Only the confirmed, retired December 2026 portal rehearsals. Never match on
-// display names, email, fee, or lifecycle status: genuine records share those.
-// Apply to operational lists only. Audit and Drive readers retain full history.
+// Preserve the confirmed December 2026 exclusions even if old labels change.
+// Future runs use the reserved markers checked by the portal_is_test field.
+// These filters apply to working lists only. Audit and Drive keep full history.
 const ids = (...values: string[]) => `(${values.join(",")})`;
 
 export const retiredQa = {
