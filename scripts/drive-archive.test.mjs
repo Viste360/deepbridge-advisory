@@ -1,7 +1,8 @@
+import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, afterEach, beforeAll, expect, it, vi } from "vitest";
-import { verifyOrUpload } from "../api/_lib/driveArchive.ts";
+import { runDriveArchive, verifyOrUpload } from "../api/_lib/driveArchive.ts";
 import cron from "../api/cron/drive-archive.ts";
 import { timesheetsCsv } from "../shared/timesheetCsv.ts";
 
@@ -13,6 +14,7 @@ const finish = async (job, char, error = null) => (await sql(
 ))[0].done;
 const id = "77777777-7777-4777-8777-777777777777";
 const migration = new URL("../supabase/migrations/20261231094600_automatic_drive_archives.sql", import.meta.url);
+const supplierMigration = new URL("../supabase/migrations/20270101093258_queue_clean_supplier_pdfs.sql", import.meta.url);
 
 beforeAll(async () => {
   await db.exec(`
@@ -33,6 +35,10 @@ beforeAll(async () => {
       status text, review_note text, entries jsonb, reviewed_by uuid, reviewed_at timestamptz);
     create table audit_events(actor_label text, action text, object_type text, object_id text, metadata jsonb);
     ${await readFile(migration, "utf8")}
+    create table supplier_service_records(id uuid primary key, status text, scan_status text, storage_path text,
+      content_sha256 text, mime_type text, submitted_at timestamptz, scanned_at timestamptz);
+    insert into supplier_service_records values (gen_random_uuid(),'submitted','clean','historical.pdf',repeat('a',64),'application/pdf',now(),now());
+    ${await readFile(supplierMigration, "utf8")}
     insert into portal_drive_files(sha256,file_id,parent_id,size_bytes,mime_type)
       select repeat(c,64),c,'parent',30,case when c='d' then 'text/csv' else 'application/pdf' end
       from unnest(array['a','b','c','d']) as c;
@@ -105,6 +111,61 @@ it("freezes approval values for the same safe CSV as the portal and removes the 
 });
 
 const pdf = { data: Buffer.from("%PDF-test"), mimeType: "application/pdf", filename:"Test.pdf" };
+it("queues clean supplier submissions once, leaves old uploads alone and records a distinct audit receipt", async () => {
+  expect(await claim()).toBeUndefined();
+  await db.exec(`insert into supplier_service_records values
+    ('${id}','uploading','pending','supplier.pdf',repeat('a',64),'application/pdf',null,null);
+    update supplier_service_records set status='submitted',submitted_at=now() where id='${id}';
+    update supplier_service_records set scan_status='failed',scanned_at=now() where id='${id}';
+    update supplier_service_records set scan_status='pending',scanned_at=null where id='${id}';
+    insert into supplier_service_records values
+      (gen_random_uuid(),'submitted','pending','blocked.pdf',repeat('b',64),'application/pdf',now(),null);
+    update supplier_service_records set scan_status='infected',scanned_at=now() where storage_path='blocked.pdf';`);
+  expect(await claim()).toBeUndefined();
+  await db.exec(`update supplier_service_records set scan_status='clean',scanned_at=now() where id='${id}';
+    update supplier_service_records set scan_status=scan_status;`);
+  expect(await sql("select count(*)::int as n from portal_drive_jobs where category='supplier'")).toEqual([{n:1}]);
+  expect(await claim(id)).toBeUndefined();
+  const first = await claim();
+  expect(first).toMatchObject({category:"supplier",artifact:"source",storage_path:"supplier.pdf",expected_sha256:"a".repeat(64)});
+  expect(await finish(first, null, "verification")).toBe(false);
+  await sql("update portal_drive_jobs set next_attempt_at=now() where id=$1", [first.id]);
+  const retry = await claim();
+  await expect(finish(retry,"b")).rejects.toThrow("Unexpected archive content");
+  expect(await finish(retry,"a")).toBe(true);
+  expect(await finish(retry,"a")).toBe(false);
+  expect(await sql("select action,metadata->>'drive_file_id' as file from audit_events where object_type='supplier_service_record'"))
+    .toEqual([{action:"drive_archive_verified",file:"a"}]);
+  expect(await claim()).toBeUndefined();
+  expect(await sql("select has_function_privilege('authenticated','queue_supplier_drive_file()','execute') as callable"))
+    .toEqual([{callable:false}]);
+});
+
+it.each(["pending","infected","path","owner","size","hash","bytes"])(
+  "stops before sending a supplier file to Drive when the %s check fails", async mismatch => {
+    const hash = createHash("sha256").update(pdf.data).digest("hex");
+    const path = id + "/" + id + ".pdf";
+    const job = {id,record_id:id,lease_id:id,artifact:"source",category:"supplier",storage_path:path,expected_sha256:hash};
+    const row = {consultant_id:mismatch==="owner" ? "another" : id, storage_path:mismatch==="path" ? "other.pdf" : path,
+      mime_type:"application/pdf",size_bytes:pdf.data.length + (mismatch==="size" ? 1 : 0),
+      content_sha256:mismatch==="hash" ? "b".repeat(64) : hash,period_start:"2027-01-01",original_filename:pdf.filename};
+    let eligible = true;
+    const query = { select:()=>query,not:()=>query,eq:(key,v)=>{
+      if (key==="scan_status" && ["pending","infected"].includes(mismatch)) eligible = v===mismatch;
+      return query;
+    },single:async()=>({data:eligible ? row : null}) };
+    const download = vi.fn(async () => ({data:new Blob([mismatch==="bytes" ? "%PDF-copy" : pdf.data])}));
+    const rpc = vi.fn().mockResolvedValueOnce({data:[job]}).mockResolvedValueOnce({data:false}).mockResolvedValue({data:[]});
+    const fetch = vi.fn();
+    vi.stubGlobal("fetch",fetch);
+    vi.stubEnv("GOOGLE_DRIVE_TIMESHEETS_FOLDER_ID","test");
+    const result = await runDriveArchive({rpc,from:()=>query,storage:{from:()=>({download})}});
+    expect(result).toEqual({verified:0,copiedFiles:0,failed:1});
+    expect(rpc.mock.calls[1][1].failure).toBe("source");
+    expect(download).toHaveBeenCalledTimes(["size","bytes"].includes(mismatch) ? 1 : 0);
+    expect(fetch).not.toHaveBeenCalled();
+  }
+);
 const reservation = {file_id:"reserved", parent_id:"parent", size_bytes:pdf.data.length, mime_type:pdf.mimeType, verified_at:null};
 const sha = "a".repeat(64);
 const stored = {id:"reserved", size:String(pdf.data.length), mimeType:pdf.mimeType, sha256Checksum:sha, parents:["parent"], trashed:false};
