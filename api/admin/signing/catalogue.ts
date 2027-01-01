@@ -27,6 +27,7 @@ export default async function handler(
       )
       .eq("document_versions.documents.category", "signature")
       .not("consultant_id", "in", retiredQa.consultants)
+      .eq("portal_is_test", false)
       .order("assigned_at", { ascending: false });
     if (assignedError) throw assignedError;
 

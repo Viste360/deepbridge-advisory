@@ -9,7 +9,7 @@ import { createPreviewDatabase } from "./network-preview.mjs";
 const references = opportunities.map(item => item.reference).sort();
 const invalidSelections = [null, references[0], {}, [1], [null], [references[0], "DB-AUTO-99"], [...references, references[0]]];
 const registration = {
-  name: "Test Specialist", email: "Example@example.invalid", currentLocation: "München, DE",
+  name: "Test Specialist", email: "Example@talent.example", currentLocation: "München, DE",
   roles: ["cfo", "ewm-tm", "pp-qm"], languages: ["de", "en", "es"], otherLanguages: "",
   otherRole: "", language: "de", availability: "month", mode: "hybrid", consent: true,
   consentVersion, linkedin: "https://www.linkedin.com/in/example/?tracking=remove", message: "Production planning",
@@ -40,7 +40,7 @@ describe("network signup", () => {
   it("accepts only expected fields and removes tracking parameters", () => {
     const { profile, errors } = parseRegistration({ ...registration, shortlisted: true });
     expect(errors).toEqual({});
-    expect(profile.email).toBe("example@example.invalid");
+    expect(profile.email).toBe("example@talent.example");
     expect(profile.linkedin).toBe("https://www.linkedin.com/in/example/");
     expect(profile).not.toHaveProperty("shortlisted");
   });
@@ -182,7 +182,7 @@ describe("private PostgreSQL talent pool", () => {
   it("deduplicates links and combines exact, case-insensitive text and specialism filters without duplicate people", async () => {
     const [first, second, third] = references;
     await run("register_network_profile", { ...registration, opportunities: [second, first, second] });
-    await call(register, { ...registration, email: "other@example.invalid", roles: ["planning"], opportunities: [second, third] });
+    await call(register, { ...registration, email: "other@talent.example", roles: ["planning"], opportunities: [second, third] });
     const results = (await call(manage, { ...filter, opportunity: second })).data;
     expect(results.total).toBe(2);
     expect(results.profiles).toHaveLength(2);
@@ -220,5 +220,40 @@ describe("private PostgreSQL talent pool", () => {
     await call(register, { ...registration, name: "Fresh consent" });
     expect((await call(manage, filter)).data.profiles[0]).toMatchObject({ name: "Fresh consent", opportunities: [] });
     expect((await db.query("select * from public.network_profile_opportunities")).rows).toEqual([]);
+  });
+
+  it("excludes future test registrations before search, counts, shortlist and pagination", async () => {
+    const live = { ...registration, name: "QA Manager", roles: ["test"], message: "I lead test automation and QA" };
+    for (let i = 0; i < 21; i++) {
+      expect((await call(register, { ...live, email: `visible${i}@talent.example` })).status).toBe(202);
+    }
+    const hidden = [
+      { email: "future@example.invalid" },
+      { email: "future@demo.test" },
+      { email: "hello+qaportalABC078@deepbridgeadvisory.co.uk" },
+      { email: "person+db-qa-482@talent.example" },
+      { email: "tag@talent.example", name: " db-QA-new-run" },
+      { email: "mobile@talent.example", name: "QA Mobile Talent M443E73" },
+      { email: "another@talent.example", message: "[TEST] new registration" },
+    ];
+    for (const item of hidden) {
+      const result = await call(register, { ...live, ...item, opportunities: [references[0]] });
+      expect(result).toEqual({ status: 202, data: { accepted: true } });
+    }
+    const { rows } = await db.query("select id from network_profiles where email = 'future@example.invalid'");
+    expect(rows).toHaveLength(1);
+    expect(await run("manage_network_profiles", { action: "shortlist", id: rows[0].id, selected: true })).toEqual({ ok: false });
+    await db.exec("reset role; update network_profiles set shortlisted=true where email='future@example.invalid'; set role service_role;");
+    for (const patch of [{ opportunity: references[0] }, { query: "future" }, { shortlisted: true }]) {
+      expect((await call(manage, { ...filter, ...patch })).data).toEqual({ total: 0, profiles: [] });
+    }
+    const page = async page => (await call(manage, { ...filter, page, role: "test" })).data;
+    const [first, second] = await Promise.all([page(0), page(1)]);
+    expect(first.total).toBe(21);
+    expect(first.profiles).toHaveLength(20);
+    expect(second.profiles).toHaveLength(1);
+    expect([...first.profiles, ...second.profiles].every(p => p.email.startsWith("visible"))).toBe(true);
+    const stored = await db.query("select count(*)::int as n from network_profiles where roles @> array['test']");
+    expect(stored.rows[0].n).toBe(21 + hidden.length);
   });
 });

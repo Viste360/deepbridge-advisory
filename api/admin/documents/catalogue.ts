@@ -24,6 +24,8 @@ export default async function handler(
         "id, slug, title, description, category, sort_order, document_versions(id, version_label, original_filename, size_bytes, malware_scan_status, locked_at, effective_at, created_at, assignment_id, assignments(title, status))",
       )
       .not("id", "in", retiredQa.documents)
+      .eq("portal_is_test", false)
+      .eq("document_versions.portal_is_test", false)
       .order("sort_order")
       .order("created_at", {
         referencedTable: "document_versions",

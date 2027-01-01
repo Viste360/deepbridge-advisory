@@ -24,6 +24,8 @@ export default async function handler(
         "id, legal_name, trading_name, company_number, country_code, organisation_type, relationship_types, registered_address, website, tax_number, notes, active, created_at, organisation_contacts(id, full_name, email, job_title, phone, is_primary)",
       )
       .not("id", "in", retiredQa.organisations)
+      .eq("portal_is_test", false)
+      .eq("organisation_contacts.portal_is_test", false)
       .order("legal_name");
     if (error) throw error;
     return json(response, 200, { organisations: data ?? [] });
