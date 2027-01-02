@@ -5,7 +5,7 @@
   "pages": {
     "/": {
       "title": "DeepBridge Advisory | Industrial Transformation & Project Delivery",
-      "description": "DeepBridge supports industrial businesses through SAP transformation, operations and interim leadership, with project coordination and a European focus on Germany.",
+      "description": "DeepBridge is an industrial transformation consultancy. We deliver SAP, operations and finance programmes with manufacturing teams across Europe.",
       "lastModified": "2027-01-02"
     },
     "/expertise": {
@@ -15,7 +15,7 @@
     },
     "/for-clients": {
       "title": "How We Work | DeepBridge Advisory",
-      "description": "From clear scope and professional selection to mobilisation, progress reviews, issue coordination and handover. Involvement agreed for each assignment.",
+      "description": "From the first plant review to handover, DeepBridge coordinates project teams across SAP, operations, logistics and finance.",
       "lastModified": "2027-01-02"
     },
     "/for-consultants": {
@@ -25,7 +25,7 @@
     },
     "/about": {
       "title": "About DeepBridge Advisory",
-      "description": "DeepBridge connects industrial project needs with experienced professionals and practical delivery coordination. European focus: London, Munich and Madrid.",
+      "description": "We work alongside plant, finance and technology teams to improve how European manufacturers plan, produce and deliver.",
       "lastModified": "2027-01-02"
     },
     "/insights": {
@@ -93,7 +93,7 @@
     },
     "/de": {
       "title": "DeepBridge Advisory | Industrieprojekte & Interim Management",
-      "description": "DeepBridge unterstützt Industrieunternehmen bei SAP-Transformationen, operativen Verbesserungen und Interim Management. Europäischer Fokus mit Schwerpunkt Deutschland.",
+      "description": "DeepBridge ist eine Industrieberatung. Mit unseren Kunden in Europa setzen wir SAP-Programme und Veränderungen in Produktion und Finanzen um.",
       "lastModified": "2027-01-02"
     },
     "/de/expertise": {
@@ -103,7 +103,7 @@
     },
     "/de/for-clients": {
       "title": "Zusammenarbeit | DeepBridge Advisory",
-      "description": "Von Auftragsklärung und Expertenauswahl bis zu Einsatzvorbereitung, Fortschrittsgesprächen und Übergabe. Der Umfang unserer Begleitung wird individuell vereinbart.",
+      "description": "Von der ersten Werksanalyse bis zur Übergabe koordiniert DeepBridge die Projektarbeit in SAP, Produktion, Logistik und Finanzen.",
       "lastModified": "2027-01-02"
     },
     "/de/for-consultants": {
@@ -113,7 +113,7 @@
     },
     "/de/about": {
       "title": "Über DeepBridge Advisory",
-      "description": "DeepBridge verbindet Industrieprojekte mit erfahrenen Fachleuten und einer praxisnahen Begleitung der Umsetzung. Europäischer Fokus: London, München und Madrid.",
+      "description": "Gemeinsam mit Werk, Finanzbereich und IT verbessern wir Planung, Fertigung und Auslieferung in europäischen Industrieunternehmen.",
       "lastModified": "2027-01-02"
     },
     "/de/insights": {
@@ -181,7 +181,7 @@
     },
     "/es": {
       "title": "DeepBridge Advisory | Transformación industrial y ejecución de proyectos",
-      "description": "DeepBridge apoya a empresas industriales en transformación SAP, mejora operativa y dirección interina, con coordinación de proyectos y enfoque europeo.",
+      "description": "DeepBridge es una consultora de transformación industrial. Desarrollamos programas de SAP, operaciones y finanzas con fabricantes europeos.",
       "lastModified": "2027-01-02"
     },
     "/es/expertise": {
@@ -191,7 +191,7 @@
     },
     "/es/for-clients": {
       "title": "Cómo trabajamos | DeepBridge Advisory",
-      "description": "Del alcance y la selección de profesionales a la incorporación, el seguimiento, la coordinación de incidencias y el traspaso. Implicación acordada en cada encargo.",
+      "description": "Desde el diagnóstico en planta hasta el traspaso, DeepBridge coordina los equipos de SAP, operaciones, logística y finanzas.",
       "lastModified": "2027-01-02"
     },
     "/es/for-consultants": {
@@ -201,7 +201,7 @@
     },
     "/es/about": {
       "title": "Quiénes somos | DeepBridge Advisory",
-      "description": "DeepBridge conecta las necesidades de proyectos industriales con profesionales experimentados y coordinación práctica. Enfoque europeo: Londres, Múnich y Madrid.",
+      "description": "Trabajamos con los equipos de planta, finanzas y tecnología para mejorar la planificación, la producción y las entregas en la industria europea.",
       "lastModified": "2027-01-02"
     },
     "/es/insights": {

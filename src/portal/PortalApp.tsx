@@ -233,7 +233,7 @@ function LoginPage({
         message:
           error instanceof Error
             ? error.message
-            : "We could not send the secure link.",
+            : t("We could not send the secure link.", "Der Anmeldelink konnte nicht versendet werden.", "No se ha podido enviar el enlace seguro."),
       });
     } finally {
       setBusy(false);
@@ -250,7 +250,7 @@ function LoginPage({
         message:
           error instanceof Error
             ? error.message
-            : "Google sign-in is not available.",
+            : t("Google sign-in is not available.", "Anmeldung mit Google nicht verfügbar.", "El acceso con Google no está disponible."),
       });
       setBusy(false);
     }
@@ -796,10 +796,9 @@ function ConsultantDashboard() {
 
       {notice === "documents-ready" ? (
         <div className="portal-form-message success portal-dashboard-notice">
-          <strong>Your DeepBridge documents are ready.</strong>{" "}
-          Open Agreements and guidance to review or download your signed
-          contract and consultant pack.{" "}
-          <Link to="/documents">View documents</Link>
+          <strong>{t("Your DeepBridge documents are ready.", "Ihre DeepBridge-Dokumente sind verfügbar.", "Sus documentos de DeepBridge están disponibles.")}</strong>{" "}
+          {t("Open the secure area to review or download your project documents.", "Im geschützten Bereich können Sie Ihre Projektunterlagen prüfen und herunterladen.", "Puede consultar y descargar sus documentos del proyecto en el área privada.")}{" "}
+          <Link to="/documents">{label("Documents")}</Link>
         </div>
       ) : null}
 
@@ -929,13 +928,14 @@ function ConsultantDashboard() {
 }
 
 function AssignmentPage() {
+  const { label, t } = usePartnerLanguage();
   const { snapshot } = usePortal();
   const assignment = snapshot.assignment;
   if (!assignment.id) return (
     <section className="portal-panel">
-      <h1>No project assigned</h1>
-      <p>DeepBridge will add your project details once an assignment is confirmed.</p>
-      <Link to="/onboarding">View your onboarding checklist</Link>
+      <h1>{label("No project assigned")}</h1>
+      <p>{label("DeepBridge will add your project details once an assignment is confirmed.")}</p>
+      <Link to="/onboarding">{label("View your onboarding checklist")}</Link>
     </section>
   );
   const details = [
@@ -956,21 +956,22 @@ function AssignmentPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Assignment"
+        eyebrow={label("Assignment")}
         title={assignment.title}
-        description="The practical and commercial summary for your current DeepBridge engagement."
+        description={t("The agreed scope and commercial details for your current project.", "Leistungsumfang und Konditionen Ihres aktuellen Projekts.", "Alcance y condiciones económicas de su proyecto actual.")}
         action={<StatusPill status="active" />}
       />
+      <PartnerTerms />
       <div className="portal-two-column">
         <section className="portal-panel">
           <div className="portal-panel-heading">
-            <p className="portal-card-label">Assignment summary</p>
+            <p className="portal-card-label">{label("Assignment summary")}</p>
             <h2>{assignment.programme}</h2>
           </div>
           <dl className="portal-detail-list">
-            {details.map(([label, value]) => (
-              <div key={label}>
-                <dt>{label}</dt>
+            {details.map(([name, value]) => (
+              <div key={name}>
+                <dt>{label(name)}</dt>
                 <dd>{value}</dd>
               </div>
             ))}
@@ -978,7 +979,7 @@ function AssignmentPage() {
         </section>
         <aside className="portal-stack">
           <section className="portal-panel portal-dark-panel">
-            <p className="portal-card-label">Commercial contact</p>
+            <p className="portal-card-label">{label("Commercial contact")}</p>
             <h2>{assignment.commercialContact.name}</h2>
             <p>{assignment.commercialContact.role}</p>
             <a href={`mailto:${assignment.commercialContact.email}`}>
@@ -986,15 +987,13 @@ function AssignmentPage() {
             </a>
           </section>
           <section className="portal-panel portal-note-panel">
-            <p className="portal-card-label">Important</p>
-            <h2>The signed documents govern</h2>
+            <p className="portal-card-label">{label("Important")}</p>
+            <h2>{label("The signed documents govern")}</h2>
             <p>
-              This page is a convenient administrative summary. If any detail
-              differs, the completed Framework Agreement and Statement of Work
-              are the authoritative records.
+              {t("This page is an administrative summary. If details differ, the signed Framework Agreement and Statement of Work govern.", "Diese Seite ist eine Übersicht. Bei Abweichungen gelten der unterzeichnete Rahmenvertrag und die Leistungsbeschreibung.", "Esta página es un resumen administrativo. En caso de discrepancia, prevalecen el acuerdo marco y la descripción de servicios firmados.")}
             </p>
             <Link className="portal-arrow-link" to="/documents">
-              Open agreements <span aria-hidden="true">→</span>
+              {label("Open agreements")} <span aria-hidden="true">→</span>
             </Link>
           </section>
         </aside>
@@ -4351,6 +4350,7 @@ function AdminContractCountersignDialog({
 }
 
 function AdminConsultantsPage() {
+  const { label, t } = usePartnerLanguage();
   const { snapshot, demo } = usePortal();
   const [showInvite, setShowInvite] = useState(false);
   const [selectedConsultant, setSelectedConsultant] =
@@ -4437,16 +4437,16 @@ function AdminConsultantsPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Administration"
-        title="Consultants"
-        description="Create invitation-only access and revoke it without deleting the engagement record."
+        eyebrow={label("Administration")}
+        title={label("Consultants")}
+        description={t("Manage private access for independent consultants and their businesses. Revoking access preserves the project record.", "Verwalten Sie den Zugang für selbstständige Berater und ihre Unternehmen. Bei einem Entzug bleibt die Projekthistorie erhalten.", "Gestione el acceso de profesionales autónomos y empresas de consultoría. Al revocarlo se conserva el historial del proyecto.")}
         action={
           <button
             className="portal-button portal-button-primary"
             type="button"
             onClick={() => setShowInvite(true)}
           >
-            Invite consultant
+            {label("Invite consultant")}
           </button>
         }
       />
@@ -4454,10 +4454,10 @@ function AdminConsultantsPage() {
         <table className="portal-table">
           <thead>
             <tr>
-              <th>Consultant</th>
-              <th>Assignment</th>
-              <th>Access</th>
-              <th>Onboarding</th>
+              <th>{label("Consultant")}</th>
+              <th>{label("Assignment")}</th>
+              <th>{label("Access")}</th>
+              <th>{label("Onboarding")}</th>
               <th />
             </tr>
           </thead>
@@ -4470,7 +4470,7 @@ function AdminConsultantsPage() {
                 </td>
                 <td>
                   <strong>
-                    {consultant.assignment?.title ?? "No active assignment"}
+                    {consultant.assignment?.title ?? label("No active assignment")}
                   </strong>
                   <span>
                     {consultant.assignment
@@ -4482,7 +4482,7 @@ function AdminConsultantsPage() {
                   <StatusPill status={consultant.accessStatus} />
                 </td>
                 <td>
-                  {consultant.onboardingComplete} of{" "}
+                  {consultant.onboardingComplete} /{" "}
                   {consultant.onboardingTotal}
                 </td>
                 <td>
@@ -4490,24 +4490,24 @@ function AdminConsultantsPage() {
                     type="button"
                     onClick={() => setSelectedConsultant(consultant)}
                   >
-                    Manage consultant
+                    {label("Manage consultant")}
                   </button>
                   <span>
                     {consultant.lastLoginAt
-                      ? `Last login ${consultant.lastLoginAt}`
-                      : "Awaiting first sign-in"}
+                      ? `${label("Last login")} ${consultant.lastLoginAt}`
+                      : label("Awaiting first sign-in")}
                   </span>
                 </td>
               </tr>
             ))}
             {!loading && !consultants.length ? (
               <tr>
-                <td colSpan={5}>No consultants have been invited yet.</td>
+                <td colSpan={5}>{label("No consultants have been invited yet.")}</td>
               </tr>
             ) : null}
             {loading ? (
               <tr>
-                <td colSpan={5}>Loading secure consultant records…</td>
+                <td colSpan={5}>{label("Loading secure consultant records…")}</td>
               </tr>
             ) : null}
             {error ? (
@@ -4557,6 +4557,7 @@ function ManageConsultantDialog({
   onClose: () => void;
   onUpdated: () => Promise<void>;
 }) {
+  const { label, t } = usePartnerLanguage();
   const [fullName, setFullName] = useState(consultant.fullName);
   const [businessName, setBusinessName] = useState(consultant.businessName);
   const [email, setEmail] = useState(consultant.email);
@@ -4579,7 +4580,9 @@ function ManageConsultantDialog({
     ),
   }));
   const [message, setMessage] = useState(
-    `Hello ${consultant.fullName.split(" ")[0]}, your signed DeepBridge contract and consultant documents are ready in the secure portal. Use the secure link in this email to sign in and download them.`,
+    t(`Hello ${consultant.fullName.split(" ")[0]}, you can review your project documents in the DeepBridge portal. Use the secure link in this email to sign in.`,
+      `Guten Tag ${consultant.fullName.split(" ")[0]}, Ihre Projektunterlagen finden Sie im DeepBridge-Portal. Melden Sie sich über den sicheren Link in dieser E-Mail an.`,
+      `Hola, ${consultant.fullName.split(" ")[0]}. Puede revisar los documentos del proyecto en el portal de DeepBridge. Utilice el enlace seguro de este correo para acceder.`),
   );
   const [feedback, setFeedback] = useState<{
     tone: "success" | "error" | "warning";
@@ -4634,7 +4637,7 @@ function ManageConsultantDialog({
             : "success",
           message: result.retainedCompletedDocuments.length
             ? `Saved. Completed documents were retained for the audit record: ${result.retainedCompletedDocuments.join(", ")}.`
-            : "Consultant details and document access have been saved.",
+            : label("Consultant details and document access have been saved."),
         });
       } else {
         setFeedback({
@@ -4655,7 +4658,7 @@ function ManageConsultantDialog({
         message:
           saveError instanceof Error
             ? saveError.message
-            : "The consultant could not be updated.",
+            : label("The consultant could not be updated."),
       });
     } finally {
       setSaving(false);
@@ -4671,7 +4674,7 @@ function ManageConsultantDialog({
           "Save the consultant details and document selection before sending the email.",
         );
       const result = demo
-        ? { message: "Preview complete. No email was sent." }
+        ? { message: label("Preview complete. No email was sent.") }
         : await sendConsultantPortalLink({
             consultantId: consultant.id,
             message,
@@ -4683,7 +4686,7 @@ function ManageConsultantDialog({
         message:
           sendError instanceof Error
             ? sendError.message
-            : "The secure portal email could not be sent.",
+            : label("The secure portal email could not be sent."),
       });
     } finally {
       setSending(false);
@@ -4702,21 +4705,20 @@ function ManageConsultantDialog({
           type="button"
           className="portal-modal-close"
           onClick={onClose}
-          aria-label="Close consultant manager"
+          aria-label={label("Close consultant manager")}
         >
           ×
         </button>
-        <p className="portal-kicker">Consultant access</p>
-        <h2 id="manage-consultant-title">Manage {consultant.fullName}</h2>
+        <p className="portal-kicker">{label("Consultant access")}</p>
+        <h2 id="manage-consultant-title">{label("Manage consultant")} · {consultant.fullName}</h2>
         <p>
-          Update the sign-in email, choose what appears in this consultant’s
-          portal, and send a secure documents-ready message.
+          {t("Confirm the contracting business, sign-in email and documents this consultant can access.", "Überprüfen Sie Vertragspartner, Anmeldeadresse und den Zugriff auf Dokumente.", "Confirme la empresa contratante, el correo de acceso y los documentos que puede consultar este profesional.")}
         </p>
 
         <form className="portal-form" onSubmit={save}>
           <div className="portal-consultant-fields">
             <label>
-              Full name
+              {label("Full name")}
               <input
                 value={fullName}
                 onChange={(event) => setFullName(event.target.value)}
@@ -4724,7 +4726,7 @@ function ManageConsultantDialog({
               />
             </label>
             <label>
-              Business name
+              {label("Business name")}
               <input
                 value={businessName}
                 onChange={(event) => setBusinessName(event.target.value)}
@@ -4733,7 +4735,7 @@ function ManageConsultantDialog({
             </label>
           </div>
           <label>
-            Consultant sign-in email
+            {label("Consultant sign-in email")}
             <input
               value={email}
               onChange={(event) => setEmail(event.target.value)}
@@ -4742,16 +4744,14 @@ function ManageConsultantDialog({
             />
           </label>
           <small>
-            Changing this replaces the existing test login. Save it before
-            sending the secure portal link.
+            {t("Changing this replaces the current sign-in address. Verify and save it before sending the link.", "Die bisherige Anmeldeadresse wird ersetzt. Vor dem Linkversand prüfen und speichern.", "Esta dirección sustituye al correo de acceso actual. Verifíquela y guárdela antes de enviar el enlace.")}
           </small>
 
           <fieldset className="portal-package-picker">
-            <legend>Documents included in this consultant’s portal</legend>
+            <legend>{label("Documents included in this consultant’s portal")}</legend>
             <p>
-              Unchecking an unfinished document removes it from the active
-              package. Completed records remain locked for audit. Upload or
-              replace master PDFs in <Link to="/admin/documents">Documents</Link>.
+              {t("Deselect unfinished documents to remove access. Completed records remain locked for audit. Manage original PDFs in", "Entfernen Sie das Häkchen, um den Zugriff auf offene Dokumente zu entziehen. Abgeschlossene Dokumente bleiben für die Prüfung gesperrt. Originale verwalten unter", "Desmarque los documentos pendientes para retirar el acceso. Los documentos completados permanecen bloqueados para auditoría. Gestione los originales en")}{" "}
+              <Link to="/admin/documents">{label("Documents")}</Link>.
             </p>
             {catalogue.map((document) => {
               const completed = completedByDocumentId.get(document.id);
@@ -4780,10 +4780,10 @@ function ManageConsultantDialog({
                     <strong>{document.title}</strong>
                     <small>
                       {completed
-                        ? `Signed ${completed.versionLabel} — retained for audit`
+                        ? `${completed.versionLabel} · ${label("Signed and retained for audit")}`
                         : available
-                          ? `${document.category} · ready to publish`
-                          : "Upload and complete the security scan first"}
+                          ? `${document.category} · ${label("Ready to publish")}`
+                          : label("Upload and complete the security scan first")}
                     </small>
                   </span>
                 </label>
@@ -4797,21 +4797,21 @@ function ManageConsultantDialog({
               type="button"
               onClick={onClose}
             >
-              Cancel
+              {label("Cancel")}
             </button>
             <button
               className="portal-button portal-button-primary"
               type="submit"
               disabled={saving}
             >
-              {saving ? "Saving…" : "Save consultant"}
+              {saving ? label("Saving…") : label("Save consultant")}
             </button>
           </div>
         </form>
 
         <div className="portal-consultant-email">
-          <p className="portal-card-label">Secure portal email</p>
-          <label htmlFor="consultant-email-message">Consultant message</label>
+          <p className="portal-card-label">{label("Secure portal email")}</p>
+          <label htmlFor="consultant-email-message">{label("Consultant message")}</label>
           <textarea
             id="consultant-email-message"
             value={message}
@@ -4820,8 +4820,7 @@ function ManageConsultantDialog({
             maxLength={600}
           />
           <small>
-            The secure link is sent to {email.trim()} through the portal’s
-            configured email service and expires automatically.
+            {t("The secure link expires automatically and will be sent to", "Der sichere Link läuft automatisch ab und wird gesendet an", "El enlace seguro caduca automáticamente y se enviará a")} {email.trim()}.
           </small>
           <button
             className="portal-button portal-button-primary"
@@ -4829,7 +4828,7 @@ function ManageConsultantDialog({
             onClick={() => void sendPortalEmail()}
             disabled={sending || dirty}
           >
-            {sending ? "Sending…" : "Send documents-ready link"}
+            {sending ? label("Sending…") : label("Send documents-ready link")}
           </button>
         </div>
         {feedback ? (
@@ -4854,6 +4853,7 @@ function InviteDialog({
   onClose: () => void;
   onInvited?: () => Promise<void>;
 }) {
+  const { label, t } = usePartnerLanguage();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -4870,12 +4870,12 @@ function InviteDialog({
       await onInvited?.();
       setMessage(
         demo
-          ? "Preview complete. No email was sent."
-          : "The secure invitation has been sent.",
+          ? label("Preview complete. No email was sent.")
+          : label("The secure invitation has been sent."),
       );
     } catch (error) {
       setMessage(
-        error instanceof Error ? error.message : "Invitation could not be sent.",
+        error instanceof Error ? error.message : label("Invitation could not be sent."),
       );
     } finally {
       setBusy(false);
@@ -4893,19 +4893,19 @@ function InviteDialog({
           type="button"
           className="portal-modal-close"
           onClick={onClose}
-          aria-label="Close invitation form"
+          aria-label={label("Close invitation form")}
         >
           ×
         </button>
-        <p className="portal-kicker">Invitation only</p>
-        <h2 id="invite-title">Invite a consultant</h2>
-        <p>This invitation opens the compliance checklist. Assign a project in Projects and select agreements separately.</p>
+        <p className="portal-kicker">{label("Invitation only")}</p>
+        <h2 id="invite-title">{label("Invite a consultant")}</h2>
+        <p>{t("Use the name of the self-employed consultant or consulting firm that will invoice. This invitation opens the compliance checklist. Assign projects and agreements separately.", "Geben Sie die selbstständige Person oder Beratungsfirma an, die die Rechnung stellt. Die Einladung öffnet die Nachweisliste. Projekte und Verträge ordnen Sie getrennt zu.", "Indique el nombre del profesional autónomo o de la consultora que facturará. Esta invitación da acceso a los justificantes. Asigne los proyectos y contratos por separado.")}</p>
         <form className="portal-form" onSubmit={submit}>
-          <label htmlFor="invite-name">Full name</label>
+          <label htmlFor="invite-name">{label("Full name")}</label>
           <input id="invite-name" name="fullName" required />
-          <label htmlFor="invite-email">Email address</label>
+          <label htmlFor="invite-email">{label("Email address")}</label>
           <input id="invite-email" name="email" type="email" required />
-          <label htmlFor="invite-business">Business name</label>
+          <label htmlFor="invite-business">{label("Business or self-employed name")}</label>
           <input id="invite-business" name="businessName" required />
           {message ? (
             <p className="portal-form-message success" role="status">
@@ -4918,14 +4918,14 @@ function InviteDialog({
               type="button"
               onClick={onClose}
             >
-              Cancel
+              {label("Cancel")}
             </button>
             <button
               className="portal-button portal-button-primary"
               type="submit"
               disabled={busy}
             >
-              {busy ? "Sending…" : "Create and send invitation"}
+              {busy ? label("Sending…") : label("Create and send invitation")}
             </button>
           </div>
         </form>

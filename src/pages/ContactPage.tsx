@@ -9,6 +9,7 @@ import {
   type ContactValidationError,
 } from "../content/contactValidation";
 import { ContactSubmissionTimeoutError, submitContactEnquiry } from "../content/contactSubmission";
+import { engagementTopics } from "../content/siteContent";
 import { rolesById } from "../../shared/networkRoles";
 import { selectedOpportunities } from "../../shared/opportunities";
 import { RegistrationForm } from "../components/RegistrationForm";
@@ -41,7 +42,8 @@ function EnquiryForm({
   const errorRef = useRef<HTMLDivElement>(null);
   const submissionInProgress = useRef(false);
   const [params] = useSearchParams();
-  const requestedRole = rolesById.get(params.get("role") ?? "");
+  const topicId = params.get("role") ?? "";
+  const requestedTopic = engagementTopics.get(topicId) ?? rolesById.get(topicId);
   const isClient = enquiryType === "client";
   const field = (id: string, label: string, options: Partial<FormField> = {}): FormField => ({
     id,
@@ -179,7 +181,7 @@ function EnquiryForm({
           return (
             <div className={`field${current.multiline ? " field-full" : ""}`} key={current.id}>
               <label htmlFor={current.id}>{current.label} <span className="field-requirement">({current.required ? t("required", "Pflichtfeld", "obligatorio") : t("optional", "optional", "opcional")})</span></label>
-              {current.multiline ? <textarea {...inputProps} rows={5} /> : <input {...inputProps} defaultValue={current.id === "expertiseRequired" ? requestedRole?.[locale] : undefined} type={current.type ?? "text"} autoComplete={current.autoComplete} />}
+              {current.multiline ? <textarea {...inputProps} rows={5} /> : <input {...inputProps} defaultValue={current.id === "expertiseRequired" ? requestedTopic?.[locale] : undefined} type={current.type ?? "text"} autoComplete={current.autoComplete} />}
               {current.hint && <span className="field-hint" id={`${current.id}-hint`}>{current.hint}</span>}
               {error && <span className="field-error" id={`${current.id}-error`}>{errorMessage(error)}</span>}
             </div>
@@ -221,7 +223,7 @@ export function ContactPage() {
       <PageHero
         eyebrow={t("Contact", "Kontakt", "Contacto")}
         title={t("Get in touch", "Kontakt aufnehmen", "Hablemos")}
-        intro={t("Tell us about a project, introduce yourself as a specialist or ask a question. You can also reach us by email.", "Beschreiben Sie Ihr Projekt, stellen Sie sich als Fachkraft vor oder stellen Sie uns eine Frage. Sie erreichen uns auch per E-Mail.", "Cuéntenos su proyecto, preséntese como especialista o envíenos una pregunta. También puede escribirnos por correo electrónico.")}
+        intro={t("Discuss a transformation, introduce your consulting business or ask us a question. You can also reach us by email.", "Besprechen Sie mit uns ein Projekt, stellen Sie Ihre Beratung vor oder senden Sie uns eine Frage. Sie erreichen uns auch per E-Mail.", "Cuéntenos su proyecto de transformación, presente su consultoría o envíenos una pregunta. También puede escribirnos por correo electrónico.")}
       />
       <section className="section contact-section">
         <div className="shell contact-layout">

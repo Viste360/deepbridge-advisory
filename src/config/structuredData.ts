@@ -13,45 +13,45 @@ const language = (locale: Locale) => ({ en: "en-GB", de: "de-DE", es: "es-ES" })
 export const services = [
   {
     name: "SAP & Business Transformation",
-    description: "Specialist support for SAP S/4HANA programmes, business processes, operational data and reporting.",
+    description: "From SAP S/4HANA design to go-live, we connect production planning, warehouse operations and finance.",
   },
   {
     name: "Operations & Supply Chain",
-    description: "Experienced professionals supporting planning, production, logistics and order-to-delivery improvement.",
+    description: "We help plants keep materials moving, resolve shortages with suppliers and get deliveries back on schedule.",
   },
   {
     name: "Interim Leadership & Finance",
-    description: "Senior capability for periods of change, delivery pressure and temporary leadership needs.",
+    description: "We take on defined leadership responsibilities during transitions in finance, plant operations and programme management.",
   },
 ] as const;
 
 const germanServices = [
   {
     name: "SAP & Unternehmenstransformation",
-    description: "Spezialisierte Unterstützung für SAP-S/4HANA-Programme, Geschäftsprozesse, operative Daten und Reporting.",
+    description: "Von der Konzeption bis zum Start mit SAP S/4HANA verbinden wir Produktionsplanung, Lagerlogistik und Finanzwesen.",
   },
   {
     name: "Operations & Supply Chain",
-    description: "Erfahrene Fachleute für Planung, Produktion, Logistik und die Verbesserung von Order-to-Delivery-Prozessen.",
+    description: "Wir sichern den Materialfluss im Werk, beheben Engpässe mit Lieferanten und bringen Lieferungen wieder in den Zeitplan.",
   },
   {
     name: "Interim Management & Finance",
-    description: "Erfahrene Führungskräfte und Spezialisten für Veränderungsphasen, anspruchsvolle Projekte und temporären Führungsbedarf.",
+    description: "Wir übernehmen auf Zeit vereinbarte Führungsaufgaben in Finanzen, Werksleitung und Programmsteuerung.",
   },
 ] as const;
 
 const spanishServices = [
   {
     name: "SAP y transformación empresarial",
-    description: "Apoyo especializado para programas SAP S/4HANA, procesos de negocio, datos operativos e informes.",
+    description: "Conectamos la planificación de producción, el almacén y las finanzas desde el diseño de SAP S/4HANA hasta la puesta en marcha.",
   },
   {
     name: "Operaciones y cadena de suministro",
-    description: "Profesionales con experiencia en planificación, producción, logística y mejora del proceso desde el pedido hasta la entrega.",
+    description: "Aseguramos el flujo de materiales, resolvemos faltantes con los proveedores y ayudamos a recuperar los plazos de entrega.",
   },
   {
     name: "Dirección interina y finanzas",
-    description: "Directivos y especialistas para etapas de cambio, proyectos exigentes y necesidades temporales de liderazgo.",
+    description: "Asumimos responsabilidades de dirección durante las transiciones en finanzas, operaciones de planta y gestión de programas.",
   },
 ] as const;
 
@@ -74,11 +74,7 @@ function organisation(locale: Locale) {
     },
     sameAs: [siteConfig.linkedInUrl],
     areaServed: operatingAreas,
-    description: locale === "de"
-      ? "DeepBridge unterstützt Industrieunternehmen bei SAP-Transformationen, operativen Verbesserungen und Interim-Management-Aufgaben. Europäischer Fokus: London, München und Madrid."
-      : locale === "es"
-        ? "DeepBridge apoya a empresas industriales en la transformación SAP, la mejora operativa y la dirección interina. Enfoque europeo: Londres, Múnich y Madrid."
-        : "DeepBridge supports industrial businesses through SAP transformation, operational improvement and interim leadership. European focus: London, Munich and Madrid.",
+    description: pageMeta[localizedPath("/", locale)]?.description,
     // This is the existing registered company address, not a claim of local offices.
     address: {
       "@type": "PostalAddress",
@@ -224,7 +220,7 @@ export const commonQuestions = [
   },
   {
     question: "How does DeepBridge support delivery?",
-    answer: "We define the assignment, bring together experienced professionals and agree our involvement through mobilisation, progress reviews, issue coordination and handover.",
+    answer: "We agree the work with the client, coordinate the programme across disciplines and verify changes with the teams taking over.",
   },
   {
     question: "Where is DeepBridge focused?",

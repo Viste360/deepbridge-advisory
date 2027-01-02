@@ -2,10 +2,9 @@ import { ArrowDown, ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { AutomotiveOpportunities } from "../components/AutomotiveOpportunities";
 import { RoleDirectory } from "../components/RoleDirectory";
-import { rolesById } from "../../shared/networkRoles";
 import { PageMeta } from "../components/SiteShell";
 import { ButtonLink, PageHero, ProcessSection, SectionHeading, SplitCta } from "../components/Ui";
-import { expertiseAreas, getExpertise, getSiteContent } from "../content/siteContent";
+import { engagementTopics, expertiseAreas, getExpertise, getSiteContent } from "../content/siteContent";
 import { buildServiceSchema } from "../config/structuredData";
 import { useLocale } from "../i18n";
 
@@ -44,7 +43,7 @@ export function ExpertisePage() {
                   <div className="featured-roles">
                     {sampleRoles[index].map(id => (
                       <Link key={id} to={path(`/contact?type=client&role=${id}#contact-form`)}>
-                        {rolesById.get(id)![locale]} <ArrowRight size={16} aria-hidden="true" />
+                        {engagementTopics.get(id)![locale]} <ArrowRight size={16} aria-hidden="true" />
                       </Link>
                     ))}
                   </div>
@@ -86,7 +85,7 @@ export function ClientsPage() {
         photo="finance"
         eyebrow={t("How we work", "Zusammenarbeit", "Cómo trabajamos")}
         title={t("From the first brief to handover.", "Vom ersten Gespräch bis zur Übergabe.", "Desde el inicio hasta la entrega.")}
-        intro={t("Every assignment starts with understanding the work, the operating environment and the responsibilities involved.", "Jeder Einsatz beginnt mit einem klaren Verständnis der Aufgabe, des betrieblichen Umfelds und der jeweiligen Verantwortlichkeiten.", "Cada encargo comienza por comprender el trabajo, el entorno operativo y las responsabilidades de las partes.")}
+        intro={t("Start with the change you need on the shop floor or in your business. We agree what success looks like and coordinate the work with your teams.", "Was soll sich im Werk oder im Unternehmen ändern? Wir vereinbaren mit Ihnen, woran Sie den Erfolg erkennen, und koordinieren die Umsetzung mit Ihren Teams.", "Partimos del cambio que necesita en planta o en su empresa. Acordamos cómo medir el resultado y coordinamos el trabajo con sus equipos.")}
         aside={<ButtonLink to="/contact?type=client#contact-form">{t("Discuss your project", "Projekt besprechen", "Hablemos de su proyecto")}</ButtonLink>}
       />
       <section className="section">
@@ -116,7 +115,7 @@ export function ClientsPage() {
           <SectionHeading
             eyebrow={t("Delivery coordination", "Begleitung der Umsetzung", "Coordinación de la ejecución")}
             title={t("Clear responsibilities throughout the assignment.", "Klare Verantwortlichkeiten während des gesamten Einsatzes.", "Responsabilidades claras durante todo el encargo.")}
-            text={t("A named DeepBridge contact keeps the agreed coordination connected across the client, the professionals and the work.", "Ein benannter Ansprechpartner bei DeepBridge koordiniert die vereinbarte Zusammenarbeit zwischen Kunde und Fachleuten im Projektverlauf.", "Un interlocutor designado de DeepBridge mantiene la coordinación acordada entre el cliente, los profesionales y el proyecto.")}
+            text={t("Your DeepBridge lead brings plant, finance and technology teams together to review progress, resolve issues and agree the next decision.", "Ihre Projektleitung bei DeepBridge bringt Werk, Finanzbereich und IT zusammen, um Fortschritte zu prüfen, Probleme zu lösen und Entscheidungen zu treffen.", "Su responsable de DeepBridge reúne a los equipos de planta, finanzas y tecnología para revisar el avance, resolver incidencias y tomar decisiones.")}
           />
           <div className="service-grid">
             {clientServices.map((service, index) => <article key={service.title}><span>{String(index + 1).padStart(2, "0")}</span><h3>{service.title}</h3><p>{service.text}</p></article>)}
