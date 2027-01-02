@@ -234,9 +234,9 @@ export function ContactPage() {
               {enquiryType === "consultant" && <div>
                 <span>{t("What happens next", "Wie es weitergeht", "Siguientes pasos")}</span>
                 <p>{t(
-                  "Our team will review your experience and the roles that interest you. If there’s a fit, we’ll discuss how we could work together, including the scope, timing and travel. Registration does not guarantee an assignment.",
-                  "Unser Team prüft Ihre Erfahrung und die Rollen, die Sie interessieren. Wenn es passt, besprechen wir mit Ihnen die Zusammenarbeit, die Aufgaben, den Zeitrahmen und die nötigen Reisen. Eine Anmeldung garantiert keinen Auftrag.",
-                  "Nuestro equipo revisará su experiencia y las funciones que le interesan. Si hay un proyecto adecuado, hablaremos de cómo colaborar, del alcance, los plazos y los viajes. El registro no garantiza un proyecto.",
+                  "We’ll review the work your business delivers. If a programme calls for that experience, we’ll discuss scope, timing, travel and fees with you. Registration does not guarantee an assignment.",
+                  "Wir prüfen, welche Leistungen Sie anbieten. Bei einem passenden Programm besprechen wir Umfang, Zeitplan, Reisen und Honorar mit Ihnen. Die Registrierung garantiert keinen Auftrag.",
+                  "Revisamos los servicios que ofrece. Si un programa requiere su experiencia, hablaremos del alcance, las fechas, los desplazamientos y los honorarios. El registro no garantiza un encargo.",
                 )}</p>
               </div>}
               <div><span>{t("Your information", "Ihre Angaben", "Sus datos")}</span><p>{t("Submitting an enquiry does not add you to a marketing list.", "Durch Ihre Anfrage werden Sie nicht in eine Marketing-Verteilerliste aufgenommen.", "El envío de una consulta no implica su inclusión en una lista de comunicaciones comerciales.")}</p></div>

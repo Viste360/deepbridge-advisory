@@ -9,6 +9,7 @@ import { createPreviewDatabase } from "./network-preview.mjs";
 const references = opportunities.map(item => item.reference).sort();
 const invalidSelections = [null, references[0], {}, [1], [null], [references[0], "DB-AUTO-99"], [...references, references[0]]];
 const registration = {
+  businessType: "independent", businessName: "Example Advisory", registrationCountry: "DE", cover: "held", invoice: "yes",
   name: "Test Specialist", email: "Example@talent.example", currentLocation: "München, DE",
   roles: ["cfo", "ewm-tm", "pp-qm"], languages: ["de", "en", "es"], otherLanguages: "",
   otherRole: "", language: "de", availability: "month", mode: "hybrid", consent: true,
@@ -117,14 +118,14 @@ describe("private PostgreSQL talent pool", () => {
     expect(tables.rows).toEqual([{ rls: true, allowed: false }, { rls: true, allowed: false }]);
   });
 
-  it("seeds the six bilingual references with the same specialisms as the form", async () => {
-    const { rows } = await db.query(`select reference, role_id as role, title_en as en, title_de as de
+  it("seeds the six trilingual references with the same specialisms as the form", async () => {
+    const { rows } = await db.query(`select reference, role_id as role, title_en as en, title_de as de, title_es as es
       from public.network_opportunities order by reference`);
     expect(references).toEqual(["DB-AUTO-01", "DB-AUTO-02", "DB-AUTO-03", "DB-AUTO-04", "DB-AUTO-05", "DB-AUTO-06"]);
     expect(rows).toEqual(references.map(reference => {
-      const { role, en, de } = opportunities.find(item => item.reference === reference);
+      const { role, en, de, es } = opportunities.find(item => item.reference === reference);
       expect(rolesById.has(role)).toBe(true);
-      return { reference, role, en, de };
+      return { reference, role, en, de, es };
     }));
   });
 
@@ -148,6 +149,50 @@ describe("private PostgreSQL talent pool", () => {
       .rejects.toThrow("Profile consent required");
     expect((await call(manage, filter)).data.total).toBe(0);
     expect((await db.query("select * from public.network_profile_opportunities")).rows).toEqual([]);
+  });
+
+  it("stores CVs atomically, enforces clearance and keeps bytes out of search until deletion", async () => {
+    const cv = Buffer.from("%PDF-1.6\nPrivate partner CV\n%%EOF").toString("base64");
+    const pdf = { ...registration, cv };
+    for (const patch of [{ cover: "" }, { businessName: "" }, { invoice: "maybe" }, { businessType: "employee" },
+      { registrationCountry: "" }, { cv: 42 }, { cv: "invalid" }, { cv: cv+"!" }, { cv: cv.repeat(90000) }, { consent: false }])
+      expect((await call(register, { ...pdf, ...patch })).status).toBe(422);
+    expect((await db.query("select * from public.network_cvs")).rows).toHaveLength(0);
+    for (const role of ["anon", "authenticated"]) {
+      const row = (await db.query(`select has_table_privilege($1,'public.network_cvs','select,update,insert,delete') as access,
+        has_function_privilege($1,'public.read_network_cv(uuid)','execute') as download,
+        has_function_privilege($1,'public.claim_network_cv()','execute') as scan`, [role])).rows[0];
+      expect(row).toEqual({ access: false, download: false, scan: false });
+    }
+    await expect(run("register_network_profile", { ...pdf, consentVersion: "network-1.1" })).rejects.toThrow("CV consent required");
+    expect(await call(register, pdf)).toEqual({ status: 202, data: { accepted: true } });
+    const data = (await call(manage, { ...filter, query: "example advisory" })).data;
+    expect(data.profiles).toHaveLength(1);
+    expect(data.profiles[0]).toMatchObject({ cvStatus: "pending", invoice: "yes", cover: "held", businessType: "independent" });
+    expect(JSON.stringify(data)).not.toContain(cv);
+    const id = data.profiles[0].id;
+    const download = async () => (await db.query("select public.read_network_cv($1) as cv", [id])).rows[0].cv;
+    expect(await download()).toBeNull();
+    const [lease] = (await db.query("select * from public.claim_network_cv()")).rows;
+    expect(lease.pdf).toBe(cv);
+    expect((await db.query("select * from public.claim_network_cv()")).rows).toHaveLength(0);
+    await db.query("update public.network_cvs set state='clean', scanned_at=now() where scan_id=$1", [lease.scan_id]);
+    expect(await download()).toBe(cv);
+    await call(register, { ...pdf, cv: Buffer.from("%PDF-1.4\nReplacement\n%%EOF").toString("base64") });
+    expect(await download()).toBe(cv);
+    await call(manage, { action: "remove", id });
+    expect((await db.query("select * from public.network_cvs")).rows).toHaveLength(0);
+    expect(await download()).toBeNull();
+    await call(register, { ...pdf, businessName: "DB-QA-Hidden" });
+    expect((await call(manage, filter)).data.total).toBe(0);
+    await db.exec("update public.network_cvs set state='clean',scanned_at=now()");
+    expect((await db.query("select public.read_network_cv(profile_id) as cv from public.network_cvs")).rows[0].cv).toBeNull();
+    await db.exec("delete from public.network_profiles where business_name='DB-QA-Hidden'");
+    await call(register, pdf);
+    await db.exec("reset role; update public.network_cvs set state='clean',scanned_at=now(); update public.network_profiles set expires_at=now()-interval '1 second'; set role service_role;");
+    expect((await db.query("select public.read_network_cv(profile_id) as cv from public.network_cvs")).rows[0].cv).toBeNull();
+    await db.exec("delete from public.network_profiles where expires_at<=now()");
+    expect((await db.query("select * from public.network_cvs")).rows).toHaveLength(0);
   });
 
   it("allows the previous form only for general registrations without project interests", async () => {

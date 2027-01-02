@@ -9,6 +9,7 @@ export async function createPreviewDatabase() {
   const migration = await readFile(resolve("supabase/migrations/20261230084026_professional_network.sql"), "utf8");
   const opportunities = await readFile(resolve("supabase/migrations/20261231194333_network_opportunities.sql"), "utf8");
   const visibility = await readFile(resolve("supabase/migrations/20270101073420_portal_test_visibility.sql"), "utf8");
+  const partners = await readFile(resolve("supabase/migrations/20270102095828_consulting_partner_profiles.sql"), "utf8");
   // The hosted Supabase scheduler runs separately from this disposable process.
   const [schema, cron] = migration.split("create extension if not exists pg_cron;");
   if (!cron?.includes("deepbridge-expire-network-profiles")) throw new Error("Missing network retention job.");
@@ -19,6 +20,7 @@ export async function createPreviewDatabase() {
     ${schema}
     ${opportunities}
     ${visibility}
+    ${partners.split("-- Storage for a temporary")[0]}
     set role service_role;
   `);
   async function run(operation, payload) {

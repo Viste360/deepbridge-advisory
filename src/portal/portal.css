@@ -3516,3 +3516,18 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Match the existing account controls while keeping sign-out reachable. */
+.portal-language {
+  max-width: 100%; min-height: 40px; padding: 6px 8px; border: 1px solid var(--portal-line);
+  border-radius: 6px; background: white; color: var(--portal-ink); font: inherit; font-size: .82rem;
+}
+.portal-login-card .portal-language { margin-bottom: 16px; }
+.portal-compliance-card, .portal-compliance-card button, .portal-page-header h1 { overflow-wrap: anywhere; min-width: 0; }
+@media (max-width: 560px) {
+  .portal-account .portal-avatar { display: none; }
+  .portal-account .portal-language { min-height: 44px; width: 90px; }
+  .portal-mobile-title { font-size: .68rem; min-width: 0; }
+}
+@media (max-width: 370px) { .portal-mobile-title { display: none; } }
+@media (max-width: 500px) { .portal-topbar:has(.portal-role-switch) .portal-mobile-title { display: none; } }

@@ -67,6 +67,7 @@ export function json(
 
 export async function readJsonBody(
   request: IncomingMessage,
+  maxBytes = 100_000,
 ): Promise<Record<string, unknown>> {
   const parsedRequest = request as IncomingMessage & { body?: unknown };
   if (
@@ -81,7 +82,7 @@ export async function readJsonBody(
   for await (const chunk of request) {
     const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
     total += buffer.length;
-    if (total > 100_000) throw new Error("Request body is too large.");
+    if (total > maxBytes) throw new Error("Request body is too large.");
     chunks.push(buffer);
   }
   if (!chunks.length) return {};

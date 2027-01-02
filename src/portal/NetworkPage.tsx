@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import {
-  availabilityOptions, modes, workingLanguages, type NetworkFilter, type NetworkProfile, type NetworkResults,
+  availabilityOptions, modes, workingLanguages, businessTypes, coverOptions, invoiceOptions, type NetworkFilter, type NetworkProfile, type NetworkResults,
 } from "../../shared/network";
 import { otherRole, roleGroups, rolesById, type Language } from "../../shared/networkRoles";
 import { opportunities, opportunitiesByRef } from "../../shared/opportunities";
 import { siteConfig } from "../config/site";
 import { localizePath } from "../i18n";
+import { usePartnerLanguage } from "./partnerLanguage";
 import { queryNetwork } from "./portalApi";
 import "./network.css";
 
@@ -19,21 +20,21 @@ function NetworkInvitation({ locale, role }: { locale: Language; role: string })
   const destination = title ? `/contact?type=consultant&role=${role}#contact-form` : "/for-consultants#roles";
   const link = origin + localizePath(destination, locale);
   const intro = title ? t(
-    `We’d like to hear from independent professionals with experience in this role — ${title}.`,
-    `Wir suchen für unser Netzwerk erfahrene Fachleute für folgende Rolle — ${title}.`,
-    `Nos gustaría conocer a profesionales independientes con experiencia en este perfil — ${title}.`,
+    `We’re planning industrial transformation projects and would like to discuss your consultancy’s work in this area — ${title}.`,
+    `Für unsere Transformationsprojekte möchten wir mehr über Ihre Beratungsleistungen in diesem Bereich erfahren — ${title}.`,
+    `Nos gustaría conocer los servicios que ofrece su consultoría para proyectos de transformación industrial en esta área — ${title}.`,
   ) : t(
-    "We’re expanding our network of SAP, finance and logistics specialists and interim leaders.",
-    "Wir erweitern unser Netzwerk für SAP, Finanzen, Logistik und Interim-Management.",
-    "Ampliamos nuestra red de especialistas en SAP, finanzas, logística y dirección interina.",
+    "DeepBridge coordinates industrial transformation projects across SAP, finance, logistics and operations.",
+    "DeepBridge koordiniert industrielle Transformationsprojekte in SAP, Finanzen, Logistik und Produktion.",
+    "DeepBridge coordina proyectos de transformación industrial en SAP, finanzas, logística y operaciones.",
   );
   const message = intro + "\n\n" + t(
-    "Share your experience, working languages and availability with DeepBridge Advisory. We’ll consider you for future industrial projects in Europe and contact you when a suitable assignment comes up.",
-    "Teilen Sie DeepBridge Advisory Ihre Erfahrung, Arbeitssprachen und Verfügbarkeit mit. Wir berücksichtigen Sie für künftige Industrieprojekte in Europa und melden uns bei einem passenden Einsatz.",
-    "Comparta su experiencia, idiomas de trabajo y disponibilidad con DeepBridge Advisory. Le tendremos en cuenta para futuros proyectos industriales en Europa y le contactaremos cuando surja un encargo adecuado.",
+    "Introduce your business and the work you deliver through the DeepBridge partner form. Independent consultants and firms invoice through their own business and maintain their own insurance. DeepBridge does not provide this cover.",
+    "Stellen Sie Ihr Unternehmen und Ihre Leistungen über das Partnerformular von DeepBridge vor. Selbstständige und Beratungsunternehmen rechnen selbst ab und sorgen für eigenen Versicherungsschutz. DeepBridge stellt diesen nicht bereit.",
+    "Presente su actividad y sus servicios mediante el formulario de DeepBridge. Los autónomos y empresas facturan por cuenta propia y mantienen sus propios seguros. DeepBridge no proporciona estas coberturas.",
   ) + "\n\n" + link;
   return <details className="talent-invitation">
-    <summary>{t("Invite people to register", "Zur Registrierung einladen", "Invitar a registrarse")}</summary>
+    <summary>{t("Invite a consulting partner", "Beratungspartner einladen", "Invitar a una consultoría")}</summary>
     <p>{t("Select a role above to personalise this invitation. Copying sends nothing.", "Wählen Sie oben eine Rolle aus, um die Einladung anzupassen. Beim Kopieren wird nichts versendet.", "Elija un perfil en el filtro para adaptar la invitación. Copiar el mensaje no lo envía.")}</p>
     <textarea readOnly aria-label={t("Invitation", "Einladung", "Invitación")} value={message} rows={7} onFocus={event => event.target.select()} />
     <button className="portal-button portal-button-secondary" type="button" onClick={async event => {
@@ -45,7 +46,7 @@ function NetworkInvitation({ locale, role }: { locale: Language; role: string })
 }
 
 export function NetworkPage() {
-  const [locale, setLocale] = useState<Language>("en");
+  const { locale } = usePartnerLanguage();
   const [filter, setFilter] = useState(empty);
   const [data, setData] = useState<NetworkResults | null>(null);
   const [failed, setFailed] = useState(false);
@@ -58,18 +59,37 @@ export function NetworkPage() {
 
   useEffect(() => {
     const controller = new AbortController();
-    const timer = setTimeout(async () => {
+    async function update() {
       try {
         const result = await queryNetwork({ ...filter, action: "search" }, controller.signal);
         if (!("profiles" in result)) throw new Error();
-        if (!controller.signal.aborted) setData(result);
+        if (!controller.signal.aborted) { setFailed(false); setData(result); }
       } catch {
         if (!controller.signal.aborted) setFailed(true);
       }
-    }, 220);
-    return () => { clearTimeout(timer); controller.abort(); };
+    }
+    const timer = setTimeout(update, 220);
+    const refresh = setInterval(() => { if (!document.hidden) void update(); }, 30000);
+    return () => { clearTimeout(timer); clearInterval(refresh); controller.abort(); };
   }, [filter, revision]);
 
+  async function download(profile: NetworkProfile) {
+    setBusy(true);
+    try {
+      const result = await fetch("/api/admin/partner-cv", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        credentials: "same-origin", body: JSON.stringify({ id: profile.id }),
+      });
+      if (!result.ok || !result.headers.get("content-type")?.startsWith("application/pdf")) throw new Error();
+      const url = URL.createObjectURL(await result.blob());
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "CV-" + profile.name.replace(/[^\p{L}\p{N}-]/gu, "-").slice(0, 80) + ".pdf";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+    } catch { setFailed(true); }
+    finally { setBusy(false); }
+  }
   function search(patch: Partial<NetworkFilter>) {
     setFailed(false);
     setData(null);
@@ -96,20 +116,18 @@ export function NetworkPage() {
     <header className="portal-page-header">
       <div>
         <p className="portal-kicker">{t("Private network", "Privates Netzwerk", "Red privada")}</p>
-        <h1>{t("Talent pool", "Expertenpool", "Red de talento")}</h1>
+        <h1>{t("Consultant network", "Beratungsnetzwerk", "Red de consultoría")}</h1>
         <p>{t("Profiles shared for future projects. Confirm availability and permission before any client introduction.",
           "Profile für künftige Projekte. Verfügbarkeit und Zustimmung vor jeder Kundenvorstellung bestätigen.",
           "Perfiles para futuros proyectos. Confirme disponibilidad y permiso antes de presentarlos a clientes.")}</p>
       </div>
-      <select value={locale} aria-label={t("Language", "Sprache", "Idioma")} onChange={e => setLocale(e.target.value as Language)}>
-        <option value="en">English</option><option value="de">Deutsch</option><option value="es">Español</option>
-      </select>
+      <button type="button" className="portal-button portal-button-secondary" disabled={busy} onClick={() => search({})}>{t("Refresh", "Aktualisieren", "Actualizar")}</button>
     </header>
     <fieldset className="talent-filters" disabled={busy}>
       <legend className="visually-hidden">{t("Filter profiles", "Profile filtern", "Filtrar perfiles")}</legend>
       <label>{t("Search", "Suche", "Buscar")}
         <input type="search" maxLength={120} value={filter.query} onChange={e => search({ query: e.target.value })}
-          placeholder={t("Name, city, module…", "Name, Ort, Modul…", "Nombre, ciudad, módulo…")} />
+          placeholder={t("Name, company, SAP…", "Name, Firma, SAP…", "Nombre, empresa, SAP…")} />
       </label>
       <label>{t("Role", "Rolle", "Perfil")}
         <select value={filter.role} onChange={e => search({ role: e.target.value })}>
@@ -157,6 +175,16 @@ export function NetworkPage() {
             modes.find(m => m.id === profile.mode)?.[locale]].join(" · ")}</p>
           <p>{profile.languages.map(id => id === "other" ? profile.otherLanguages :
             workingLanguages.find(lang => lang.id === id)?.[locale]).join(", ")}</p>
+          {profile.businessName && <>
+            <p><strong>{profile.businessName}</strong> · {profile.registrationCountry} · {businessTypes.find(x => x.id === profile.businessType)?.[locale]}</p>
+            <p>{t("Insurance reported", "Versicherungsangabe", "Seguro declarado")} · {coverOptions.find(x => x.id === profile.cover)?.[locale]}</p>
+            <p>{t("Can invoice", "Rechnungsstellung", "Puede facturar")} · {invoiceOptions.find(x => x.id === profile.invoice)?.[locale]}</p>
+          </>}
+          {profile.cvStatus === "clean" ? <button className="portal-button portal-button-secondary" type="button" disabled={busy} onClick={() => download(profile)}>
+            {t("Download CV (PDF)", "Lebenslauf (PDF)", "Descargar CV (PDF)")}</button> :
+            profile.cvStatus && <p>{profile.cvStatus === "pending"
+              ? t("CV awaiting scan", "Lebenslauf wird geprüft", "CV en revisión")
+              : t("CV unavailable after security checks", "Lebenslauf nicht freigegeben", "CV no disponible tras la revisión")}</p>}
           {!!profile.opportunities?.length && <div className="talent-interests">
             <strong>{t("Project interests", "Projektinteressen", "Proyectos de interés")}</strong>
             <ul>{profile.opportunities.map(ref => <li key={ref}>{ref} · {opportunitiesByRef.get(ref)?.[locale]}</li>)}</ul>

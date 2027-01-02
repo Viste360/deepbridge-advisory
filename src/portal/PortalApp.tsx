@@ -1,3 +1,4 @@
+import { usePartnerLanguage } from "./partnerLanguage";
 import {
   CSSProperties,
   FormEvent,
@@ -172,11 +173,37 @@ function Brand() {
   );
 }
 
+function PartnerLanguage() {
+  const { locale, setLocale, t } = usePartnerLanguage();
+  useEffect(() => {
+    const original = document.documentElement.lang;
+    document.documentElement.lang = locale;
+    return () => { document.documentElement.lang = original; };
+  }, [locale]);
+  return <select className="portal-language" aria-label={t("Language", "Sprache", "Idioma")}
+    value={locale} onChange={e => setLocale(e.target.value as typeof locale)}>
+    <option value="en">English</option><option value="de">Deutsch</option><option value="es">Español</option>
+  </select>;
+}
+
+function PartnerTerms() {
+  const { t } = usePartnerLanguage();
+  return <div className="portal-privacy-callout">
+    <span aria-hidden="true">i</span>
+    <p><strong>{t("Independent consulting", "Selbstständige Beratung", "Consultoría independiente")}</strong>{" "}
+      {t("Your business agrees the scope, fees and handover with DeepBridge and invoices for the agreed services. You must arrange and maintain your own professional indemnity and public liability insurance. DeepBridge does not provide this cover. Upload current certificates before starting work.",
+        "Sie vereinbaren Leistungen, Honorar und Übergabe mit DeepBridge und rechnen selbst ab. Sie müssen für eine eigene Berufs- und Betriebshaftpflichtversicherung sorgen und diese aufrechterhalten. DeepBridge stellt diesen Schutz nicht bereit. Laden Sie vor Projektbeginn aktuelle Nachweise hoch.",
+        "Como autónomo o empresa acuerda el alcance, los honorarios y la entrega con DeepBridge y factura los servicios. Debe contratar y mantener sus propios seguros de responsabilidad civil profesional y de explotación. DeepBridge no proporciona estas coberturas. Suba los certificados vigentes antes de empezar.")}
+    </p>
+  </div>;
+}
+
 function LoginPage({
   onDemoSignIn,
 }: {
   onDemoSignIn: (role: PortalRole) => void;
 }) {
+  const { label, t } = usePartnerLanguage();
   const location = useLocation();
   const next = safePortalNext(new URLSearchParams(location.search).get("next"));
   const [email, setEmail] = useState("");
@@ -198,7 +225,7 @@ function LoginPage({
       setStatus({
         tone: "success",
         message:
-          "Check your inbox. The secure sign-in link expires shortly and can only be used once.",
+          t("Check your inbox. The secure sign-in link expires shortly and can only be used once.", "Prüfen Sie Ihr Postfach. Der Link ist kurzzeitig und einmalig gültig.", "Revise su correo. El enlace caduca pronto y solo se puede usar una vez."),
       });
     } catch (error) {
       setStatus({
@@ -234,39 +261,40 @@ function LoginPage({
       <section className="portal-login-intro">
         <Brand />
         <div className="portal-login-copy">
-          <p className="portal-kicker">Private &amp; secure</p>
+          <p className="portal-kicker">{label("Private & secure")}</p>
           <h1>
             {next
-              ? "Your service records, ready when you are."
-              : "Your contracts, assignments and documents in one secure place."}
+              ? t("Your service records, ready when you are.", "Ihre Leistungsnachweise im Überblick.", "Sus partes de servicio en un solo lugar.")
+              : t("Your consulting agreements and project records.", "Ihre Beratungsverträge und Projektunterlagen.", "Sus contratos de consultoría y documentos de proyecto.")}
           </h1>
           <p>
             {next
-              ? "Upload your own service record or use the optional weekly form to send your record to DeepBridge."
-              : "Manage DeepBridge relationships and agreements, complete signing and keep controlled documents in one protected workspace."}
+              ? t("Upload your own service record or use the optional weekly form.", "Laden Sie Ihren Leistungsnachweis hoch oder nutzen Sie das Wochenformular.", "Suba su parte de servicio o utilice el formulario semanal.")
+              : t("Independent consultants and firms arrange and maintain their own insurance. DeepBridge does not provide this cover.", "Selbstständige und Beratungsunternehmen sorgen für ihren eigenen Versicherungsschutz. DeepBridge stellt diesen nicht bereit.", "Los autónomos y empresas mantienen sus propios seguros. DeepBridge no proporciona estas coberturas.")}
           </p>
         </div>
         <div className="portal-security-points" aria-label="Security features">
-          <span>Invitation only</span>
-          <span>Password-free access</span>
-          <span>Private document storage</span>
+          <span>{label("Invitation only")}</span>
+          <span>{label("Password-free access")}</span>
+          <span>{label("Private document storage")}</span>
         </div>
       </section>
 
       <section className="portal-login-panel" aria-labelledby="sign-in-heading">
         <div className="portal-login-card">
           <div>
-            <p className="portal-kicker">Welcome back</p>
+            <PartnerLanguage />
+            <p className="portal-kicker">{label("Welcome back")}</p>
             <h2 id="sign-in-heading">
-              {next ? "Sign in to your service records" : "Sign in to your portal"}
+              {label(next ? "Sign in to your service records" : "Sign in to your portal")}
             </h2>
             <p className="portal-muted">
-              Use the email address that received your DeepBridge invitation.
+              {t("Use the email address that received your DeepBridge invitation.", "Nutzen Sie die E-Mail-Adresse Ihrer Einladung.", "Utilice el correo al que enviamos su invitación.")}
             </p>
           </div>
 
           <form onSubmit={handleMagicLink} className="portal-form">
-            <label htmlFor="portal-email">Email address</label>
+            <label htmlFor="portal-email">{label("Email address")}</label>
             <input
               id="portal-email"
               name="email"
@@ -283,14 +311,14 @@ function LoginPage({
               type="submit"
               disabled={!portalConfigured || busy}
             >
-              {busy ? "Sending secure link…" : "Email me a secure link"}
+              {label(busy ? "Sending secure link…" : "Email me a secure link")}
             </button>
           </form>
 
           {googleSignInEnabled ? (
             <>
               <div className="portal-divider">
-                <span>or</span>
+                <span>{t("or","oder","o")}</span>
               </div>
 
               <button
@@ -299,7 +327,7 @@ function LoginPage({
                 onClick={handleGoogle}
                 disabled={!portalConfigured || busy}
               >
-                Continue with Google
+                {label("Continue with Google")}
               </button>
             </>
           ) : null}
@@ -336,9 +364,10 @@ function LoginPage({
           ) : null}
 
           <p className="portal-login-footnote">
-            Access is restricted to invited users. By continuing, you agree to
-            the <Link to="/terms">portal terms</Link> and acknowledge the{" "}
-            <Link to="/privacy?context=portal">privacy notice</Link>.
+            {t("Access by invitation. By continuing you accept the", "Zugang auf Einladung. Sie akzeptieren die", "Solo con invitación. Al continuar acepta las")}{" "}
+            <Link to="/terms">{t("portal terms", "Portalbedingungen", "condiciones del portal")}</Link>{" "}
+            {t("and acknowledge the", "und beachten die", "y reconoce el")}{" "}
+            <Link to="/privacy?context=portal">{t("privacy notice", "Datenschutzhinweise", "aviso de privacidad")}</Link>.
           </p>
         </div>
       </section>
@@ -524,7 +553,7 @@ const adminNavigation = [
   ["Organisations", "/admin/organisations"],
   ["Contracts", "/admin/contracts"],
   ["Consultants", "/admin/consultants"],
-  ["Talent pool", "/admin/network"],
+  ["Consultant network", "/admin/network"],
   ["Projects", "/admin/assignments"],
   ["Service records", "/admin/timesheets"],
   ["Documents", "/admin/documents"],
@@ -540,6 +569,7 @@ function PortalShell({
   children: ReactNode;
   onSignOut: () => void;
 }) {
+  const { label, t } = usePartnerLanguage();
   const { snapshot, demo, setDemoRole } = usePortal();
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -573,7 +603,7 @@ function PortalShell({
           <Brand />
         </Link>
         <nav aria-label="Portal" onClick={() => setMenuOpen(false)}>
-          {navigation.map(([label, href]) => {
+          {navigation.map(([navLabel, href]) => {
             const active =
               href === "/admin"
                 ? location.pathname === href
@@ -582,14 +612,14 @@ function PortalShell({
             return (
               <Link key={href} to={href} className={active ? "active" : ""}>
                 <span className="portal-nav-dot" aria-hidden="true" />
-                {label}
+                {label(navLabel)}
               </Link>
             );
           })}
         </nav>
         <div className="portal-sidebar-footer">
-          <span className="portal-security-label">Secure portal</span>
-          <p>Private access · Activity recorded</p>
+          <span className="portal-security-label">{label("Secure portal")}</span>
+          <p>{t("Private access · Activity recorded", "Privater Zugang · Protokolliert", "Acceso privado · Actividad registrada")}</p>
         </div>
       </aside>
 
@@ -597,7 +627,7 @@ function PortalShell({
         <button
           className="portal-menu-backdrop"
           type="button"
-          aria-label="Close navigation"
+          aria-label={label("Close navigation")}
           onClick={() => setMenuOpen(false)}
         />
       ) : null}
@@ -607,7 +637,7 @@ function PortalShell({
           <button
             type="button"
             className="portal-menu-button"
-            aria-label="Open navigation"
+            aria-label={label("Open navigation")}
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen((open) => !open)}
           >
@@ -617,6 +647,7 @@ function PortalShell({
           </button>
           <span className="portal-mobile-title">DeepBridge portal</span>
           <div className="portal-account">
+            <PartnerLanguage />
             {demo ? (
               <label className="portal-role-switch">
                 <span>Preview</span>
@@ -639,12 +670,12 @@ function PortalShell({
               <strong>{snapshot.profile.fullName}</strong>
               <span>
                 {snapshot.profile.role === "admin"
-                  ? "Administrator"
-                  : "Independent consultant"}
+                  ? label("Administrator")
+                  : label("Independent consultant")}
               </span>
             </div>
             <button type="button" onClick={onSignOut}>
-              Sign out
+              {label("Sign out")}
             </button>
           </div>
         </header>
@@ -695,6 +726,7 @@ function StatusPill({
     | "invited"
     | "revoked";
 }) {
+  const { label } = usePartnerLanguage();
   const labels: Record<string, string> = {
     not_reviewed: "Not reviewed",
     ready_to_sign: "Ready to sign",
@@ -715,7 +747,7 @@ function StatusPill({
   return (
     <span className={`portal-status status-${status}`}>
       <span aria-hidden="true" />
-      {labels[status] ?? status}
+      {label(labels[status] ?? status)}
     </span>
   );
 }
@@ -738,6 +770,7 @@ function ProgressRing({ complete, total }: { complete: number; total: number }) 
 }
 
 function ConsultantDashboard() {
+  const { label, t } = usePartnerLanguage();
   const { snapshot } = usePortal();
   const notice = new URLSearchParams(window.location.search).get("notice");
   const visibleTasks = snapshot.tasks.filter((task) => !task.internal);
@@ -756,9 +789,9 @@ function ConsultantDashboard() {
   return (
     <>
       <PageHeader
-        eyebrow="Consultant dashboard"
-        title={`Good morning, ${snapshot.profile.fullName.split(" ")[0]}.`}
-        description="Here is what needs your attention before the assignment begins."
+        eyebrow={label("Consultant dashboard")}
+        title={`${t("Welcome","Willkommen","Hola")}, ${snapshot.profile.fullName.split(" ")[0]}.`}
+        description={t("Prepare your business for the start of the project.", "Bereiten Sie Ihr Unternehmen auf den Projektstart vor.", "Prepare su actividad para el inicio del proyecto.")}
       />
 
       {notice === "documents-ready" ? (
@@ -770,51 +803,51 @@ function ConsultantDashboard() {
         </div>
       ) : null}
 
+      <PartnerTerms />
       <section className="portal-welcome-grid">
         {snapshot.assignment.id ? <article className="portal-feature-card">
           <div>
-            <p className="portal-card-label">Current assignment</p>
+            <p className="portal-card-label">{label("Current assignment")}</p>
             <StatusPill status="active" />
           </div>
           <h2>{snapshot.assignment.title}</h2>
           <p>{snapshot.assignment.programme}</p>
           <dl className="portal-compact-details">
             <div>
-              <dt>End customer</dt>
+              <dt>{label("End customer")}</dt>
               <dd>{snapshot.assignment.endCustomer}</dd>
             </div>
             <div>
-              <dt>Primary location</dt>
+              <dt>{label("Primary location")}</dt>
               <dd>{snapshot.assignment.location}</dd>
             </div>
             <div>
-              <dt>Start date</dt>
+              <dt>{label("Start date")}</dt>
               <dd>{snapshot.assignment.startDate}</dd>
             </div>
           </dl>
           <Link className="portal-arrow-link" to="/assignment">
-            View assignment details <span aria-hidden="true">→</span>
+            {label("View assignment details")} <span aria-hidden="true">→</span>
           </Link>
         </article> : <article className="portal-feature-card">
-          <p className="portal-card-label">Consultant onboarding</p>
-          <h2>No project assigned</h2>
-          <p>You can submit your compliance documents now. Your project details will appear here when DeepBridge assigns you.</p>
-          <Link className="portal-arrow-link" to="/compliance">Upload evidence <span aria-hidden="true">→</span></Link>
+          <p className="portal-card-label">{t("Partner onboarding","Projektstart","Incorporación")}</p>
+          <h2>{t("No project assigned","Noch kein Projekt","Sin proyecto asignado")}</h2>
+          <p>{t("You can submit your business documents now. Agreed project details will appear here.", "Sie können Ihre Nachweise jetzt einreichen. Vereinbarte Projektdetails erscheinen hier.", "Puede presentar ya los documentos de su actividad. Aquí verá los detalles del proyecto acordado.")}</p>
+          <Link className="portal-arrow-link" to="/compliance">{t("Upload evidence","Nachweise hochladen","Subir documentos")} <span aria-hidden="true">→</span></Link>
         </article>}
 
         <article className="portal-progress-card">
           <ProgressRing complete={completedTasks} total={visibleTasks.length} />
           <div>
-            <p className="portal-card-label">Onboarding progress</p>
+            <p className="portal-card-label">{label("Onboarding progress")}</p>
             <h2>
-              {completedTasks} of {visibleTasks.length} steps complete
+              {completedTasks} {t("of", "von", "de")} {visibleTasks.length} {t("steps complete","Schritten erledigt","pasos completados")}
             </h2>
             <p>
-              Your progress updates automatically as documents are signed and
-              compliance evidence is accepted.
+              {t("Progress updates after signing and acceptance of evidence.", "Der Fortschritt wird nach Unterzeichnung und Annahme der Nachweise aktualisiert.", "El progreso se actualiza al firmar y aceptar los documentos.")}
             </p>
             <Link className="portal-arrow-link" to="/onboarding">
-              Review checklist <span aria-hidden="true">→</span>
+              {label("Review checklist")} <span aria-hidden="true">→</span>
             </Link>
           </div>
         </article>
@@ -823,11 +856,11 @@ function ConsultantDashboard() {
       <section className="portal-section">
         <div className="portal-section-heading">
           <div>
-            <p className="portal-card-label">Action centre</p>
-            <h2>Your next steps</h2>
+            <p className="portal-card-label">{label("Action centre")}</p>
+            <h2>{label("Your next steps")}</h2>
           </div>
           <span>
-            {outstandingDocs.length + outstandingCompliance.length} outstanding
+            {outstandingDocs.length + outstandingCompliance.length} {t("outstanding","offen","pendientes")}
           </span>
         </div>
         <div className="portal-action-list">
@@ -842,7 +875,7 @@ function ConsultantDashboard() {
               </span>
               <span>
                 <strong>{document.title}</strong>
-                <small>Review and sign through the secure signing service</small>
+                <small>{label("Review and sign through the secure signing service")}</small>
               </span>
               <StatusPill status={document.status} />
               <span aria-hidden="true">→</span>
@@ -858,8 +891,8 @@ function ConsultantDashboard() {
                 ↑
               </span>
               <span>
-                <strong>{requirement.title}</strong>
-                <small>Upload the requested compliance evidence</small>
+                <strong>{label(requirement.title)}</strong>
+                <small>{label("Upload the requested compliance evidence")}</small>
               </span>
               <StatusPill status={requirement.status} />
               <span aria-hidden="true">→</span>
@@ -869,9 +902,9 @@ function ConsultantDashboard() {
             <div className="portal-empty-row">
               <span aria-hidden="true">✓</span>
               <p>
-                <strong>You are up to date.</strong>
+                <strong>{label("You are up to date.")}</strong>
                 <br />
-                There are no actions waiting for you.
+                {label("There are no actions waiting for you.")}
               </p>
             </div>
           ) : null}
@@ -880,7 +913,7 @@ function ConsultantDashboard() {
 
       <section className="portal-contact-strip">
         <div>
-          <p className="portal-card-label">Your DeepBridge contact</p>
+          <p className="portal-card-label">{label("Your DeepBridge contact")}</p>
           <h2>{snapshot.assignment.commercialContact.name}</h2>
           <p>{snapshot.assignment.commercialContact.role}</p>
         </div>
@@ -888,7 +921,7 @@ function ConsultantDashboard() {
           className="portal-button portal-button-secondary"
           href={`mailto:${snapshot.assignment.commercialContact.email}`}
         >
-          Email your contact
+          {label("Email your contact")}
         </a>
       </section>
     </>
@@ -1386,6 +1419,7 @@ function DocumentDetailPage() {
 }
 
 function CompliancePage() {
+  const { label, t } = usePartnerLanguage();
   const { snapshot, demo, refresh, updateCompliance } = usePortal();
   const [selected, setSelected] = useState<ComplianceRequirement | null>(null);
   const [message, setMessage] = useState("");
@@ -1420,29 +1454,28 @@ function CompliancePage() {
       await uploadComplianceFile(requirement.id, file, expiryDate);
       await refresh();
     }
-    setMessage(`${requirement.title} uploaded and queued for security checks.`);
+    setMessage(`${label(requirement.title)} · ${label("Security check pending. You can upload the next document while you wait.")}`);
   }
 
   return (
     <>
       <PageHeader
-        eyebrow="Compliance"
-        title="Secure document upload"
-        description="Only upload the information requested for contracting, compliance and assignment administration."
+        eyebrow={label("Compliance")}
+        title={label("Secure document upload")}
+        description={t("Upload only the business evidence requested for this project.", "Laden Sie nur die angeforderten Nachweise für dieses Projekt hoch.", "Suba solo los documentos solicitados para este proyecto.")}
         action={
           <div className="portal-stat-chip">
             <strong>{accepted}</strong>
-            <span>accepted</span>
+            <span>{label("accepted")}</span>
           </div>
         }
       />
+      <PartnerTerms />
       <div className="portal-privacy-callout">
         <span aria-hidden="true">i</span>
         <p>
-          Files are stored privately and checked before review. PDF, JPG and PNG
-          files are accepted, up to 10 MB each. Redact unrelated personal
-          information where appropriate.{" "}
-          <Link to="/privacy?context=portal">Read the privacy information</Link>.
+          {t("Files are private and scanned. PDF, JPG or PNG up to 10 MB. Redact unrelated personal information.", "Private, geprüfte Ablage. PDF, JPG oder PNG bis 10 MB. Schwärzen Sie nicht benötigte Angaben.", "Archivos privados y analizados. PDF, JPG o PNG hasta 10 MB. Oculte los datos innecesarios.")}{" "}
+          <Link to="/privacy?context=portal">{t("Privacy information","Datenschutz","Privacidad")}</Link>.
         </p>
       </div>
       {message ? (
@@ -1460,35 +1493,35 @@ function CompliancePage() {
               <StatusPill status={requirement.status} />
             </div>
             <p className="portal-card-label">
-              {requirement.required ? "Required" : "Where applicable"}
+              {requirement.required ? label("Required") : label("Where applicable")}
             </p>
-            <h2>{requirement.title}</h2>
-            <p>{requirement.description}</p>
+            <h2>{label(requirement.title)}</h2>
+            <p>{label(requirement.description)}</p>
             {requirement.status === "uploaded" && requirement.scanStatus === "pending" ? (
-              <p role="status">Security check pending. You can upload the next document while you wait.</p>
+              <p role="status">{label("Security check pending. You can upload the next document while you wait.")}</p>
             ) : null}
             <dl className="portal-mini-list">
               {requirement.uploadedAt ? (
                 <div>
-                  <dt>Uploaded</dt>
+                  <dt>{label("Uploaded")}</dt>
                   <dd>{requirement.uploadedAt}</dd>
                 </div>
               ) : null}
               {requirement.expiryDate ? (
                 <div>
-                  <dt>Expiry date</dt>
+                  <dt>{label("Expiry date")}</dt>
                   <dd>{requirement.expiryDate}</dd>
                 </div>
               ) : null}
               {requirement.administratorNote ? (
                 <div>
-                  <dt>Administrator note</dt>
+                  <dt>{label("Administrator note")}</dt>
                   <dd>{requirement.administratorNote}</dd>
                 </div>
               ) : null}
               {requirement.rejectionReason ? (
                 <div>
-                  <dt>Reason</dt>
+                  <dt>{label("Reason")}</dt>
                   <dd>{requirement.rejectionReason}</dd>
                 </div>
               ) : null}
@@ -1499,8 +1532,8 @@ function CompliancePage() {
               onClick={() => setSelected(requirement)}
             >
               {["missing", "rejected", "expired"].includes(requirement.status)
-                ? "Upload document"
-                : "Upload replacement"}
+                ? label("Upload document")
+                : label("Upload replacement")}
             </button>
           </article>
         ))}
@@ -1533,6 +1566,7 @@ function UploadDialog({
   contextLabel?: string;
   introduction?: string;
 }) {
+  const { label } = usePartnerLanguage();
   const dialogRef = useRef<HTMLDivElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [expiryDate, setExpiryDate] = useState("");
@@ -1579,16 +1613,16 @@ function UploadDialog({
         <button
           type="button"
           className="portal-modal-close"
-          aria-label="Close upload"
+          aria-label={label("Close upload")}
           onClick={onClose}
         >
           ×
         </button>
-        <p className="portal-kicker">{contextLabel}</p>
-        <h2 id="upload-title">{requirement.title}</h2>
-        <p>{introduction}</p>
+        <p className="portal-kicker">{label(contextLabel)}</p>
+        <h2 id="upload-title">{label(requirement.title)}</h2>
+        <p>{label(introduction)}</p>
         <form className="portal-form" onSubmit={submit}>
-          <label htmlFor="compliance-file">Choose file</label>
+          <label htmlFor="compliance-file">{label("Choose file")}</label>
           <input
             id="compliance-file"
             type="file"
@@ -1596,8 +1630,8 @@ function UploadDialog({
             required
             onChange={(event) => setFile(event.target.files?.[0] ?? null)}
           />
-          <small>PDF, JPG or PNG · maximum 10 MB</small>
-          <label htmlFor="expiry-date">Expiry date (if applicable)</label>
+          <small>{label("PDF, JPG or PNG · maximum 10 MB")}</small>
+          <label htmlFor="expiry-date">{label("Expiry date (if applicable)")}</label>
           <input
             id="expiry-date"
             type="date"
@@ -1615,14 +1649,14 @@ function UploadDialog({
               type="button"
               onClick={onClose}
             >
-              Cancel
+              {label("Cancel")}
             </button>
             <button
               className="portal-button portal-button-primary"
               type="submit"
               disabled={!file || busy}
             >
-              {busy ? "Uploading securely…" : "Upload securely"}
+              {busy ? label("Uploading securely…") : label("Upload securely")}
             </button>
           </div>
         </form>
@@ -1632,17 +1666,19 @@ function UploadDialog({
 }
 
 function OnboardingPage() {
+  const { label, t } = usePartnerLanguage();
   const { snapshot } = usePortal();
   const tasks = snapshot.tasks.filter((task) => !task.internal);
   const completed = tasks.filter((task) => task.complete).length;
   return (
     <>
       <PageHeader
-        eyebrow="Onboarding"
-        title="Your mobilisation checklist"
-        description="Only actions relevant to you are shown here. DeepBridge manages internal approvals separately."
+        eyebrow={label("Onboarding")}
+        title={t("Your project checklist","Ihre Projektcheckliste","Lista de inicio del proyecto")}
+        description={t("DeepBridge manages internal approvals separately.", "DeepBridge verwaltet interne Freigaben separat.", "DeepBridge gestiona las aprobaciones internas por separado.")}
         action={<ProgressRing complete={completed} total={tasks.length} />}
       />
+      <PartnerTerms />
       <section className="portal-panel">
         <ol className="portal-checklist">
           {tasks.map((task, index) => (
@@ -1651,10 +1687,10 @@ function OnboardingPage() {
                 {task.complete ? "✓" : index + 1}
               </span>
               <div>
-                <strong>{task.title}</strong>
-                <p>{task.description}</p>
+                <strong>{label(task.title)}</strong>
+                <p>{label(task.description)}</p>
               </div>
-              <span>{task.complete ? "Complete" : "Outstanding"}</span>
+              <span>{task.complete ? label("Complete") : label("Outstanding")}</span>
             </li>
           ))}
         </ol>
@@ -1664,50 +1700,49 @@ function OnboardingPage() {
 }
 
 function SupportPage() {
+  const { label, t } = usePartnerLanguage();
   const { snapshot } = usePortal();
   const contact = snapshot.assignment.commercialContact;
   return (
     <>
       <PageHeader
-        eyebrow="Messages & support"
-        title="How can we help?"
-        description="Contact your assigned DeepBridge representative or report a portal problem."
+        eyebrow={t("Messages & support", "Nachrichten und Hilfe", "Mensajes y asistencia")}
+        title={t("How can we help?", "Wie können wir helfen?", "¿Cómo podemos ayudarle?")}
+        description={t("Contact your assigned DeepBridge representative or report a portal problem.", "Kontaktieren Sie Ihre Ansprechperson bei DeepBridge oder melden Sie ein Problem im Portal.", "Póngase en contacto con su responsable en DeepBridge o comunique un problema del portal.")}
       />
       <div className="portal-support-grid">
         <article className="portal-panel portal-dark-panel">
-          <p className="portal-card-label">Assigned contact</p>
+          <p className="portal-card-label">{t("Assigned contact", "Ansprechperson", "Persona de contacto")}</p>
           <h2>{contact.name}</h2>
           <p>{contact.role}</p>
           <a
             className="portal-button portal-button-light"
             href={`mailto:${contact.email}`}
           >
-            Email {contact.name.split(" ")[0]}
+            {label("Email your contact")}
           </a>
         </article>
         <article className="portal-panel">
-          <p className="portal-card-label">Portal support</p>
-          <h2>Report a problem</h2>
+          <p className="portal-card-label">{t("Portal support", "Hilfe zum Portal", "Soporte del portal")}</p>
+          <h2>{t("Report a problem", "Problem melden", "Comunicar un problema")}</h2>
           <p>
-            Tell us what you were trying to do and the page where the problem
-            occurred. Do not email identity documents or banking details.
+            {t("Tell us what you were trying to do and the page where the problem occurred. Do not email identity documents or banking details.", "Beschreiben Sie den Vorgang und die betroffene Seite. Senden Sie keine Ausweise oder Bankdaten per E-Mail.", "Describa la acción y la página afectada. No envíe documentos de identidad ni datos bancarios por correo.")}
           </p>
           <a
             className="portal-button portal-button-secondary"
             href="mailto:support@deepbridgeadvisory.co.uk?subject=Consultant%20portal%20support"
           >
-            Email portal support
+            {t("Email portal support", "Support kontaktieren", "Escribir a soporte")}
           </a>
         </article>
         <article className="portal-panel">
-          <p className="portal-card-label">Requested document</p>
-          <h2>Upload compliance evidence</h2>
+          <p className="portal-card-label">{t("Requested document", "Angefordertes Dokument", "Documento solicitado")}</p>
+          <h2>{t("Upload compliance evidence", "Nachweise hochladen", "Subir justificantes")}</h2>
           <p>
-            Use the protected compliance area whenever DeepBridge asks for a new
-            or replacement file.
+            {t("Use the protected compliance area whenever DeepBridge asks for a new or replacement file.", "Nutzen Sie für neue oder aktualisierte Nachweise den geschützten Bereich.", "Utilice el área protegida para subir o sustituir los archivos que solicite DeepBridge.")}
           </p>
           <Link className="portal-button portal-button-secondary" to="/compliance">
-            Go to secure uploads
+            {t("Go to secure uploads", "Zum sicheren Upload", "Ir a la carga segura")}
           </Link>
         </article>
       </div>
@@ -1716,14 +1751,16 @@ function SupportPage() {
 }
 
 function ProfilePage() {
+  const { label, t } = usePartnerLanguage();
   const { snapshot } = usePortal();
   return (
     <>
       <PageHeader
-        eyebrow="Profile"
-        title="Your portal profile"
-        description="Contact DeepBridge if your legal name, business identity or country changes."
+        eyebrow={label("Profile")}
+        title={label("Your portal profile")}
+        description={t("Contact DeepBridge if your legal name, business identity or country changes.", "Bitte melden Sie Änderungen an Name, Firma oder Land an DeepBridge.", "Comunique a DeepBridge cualquier cambio de nombre, empresa o país.")}
       />
+      <PartnerTerms />
       <section className="portal-panel portal-profile-panel">
         <div className="portal-profile-heading">
           <div className="portal-profile-avatar" aria-hidden="true">
@@ -1741,20 +1778,20 @@ function ProfilePage() {
         </div>
         <dl className="portal-detail-list">
           <div>
-            <dt>Verified email</dt>
+            <dt>{label("Verified email")}</dt>
             <dd>{snapshot.profile.email}</dd>
           </div>
           <div>
-            <dt>Country</dt>
+            <dt>{label("Country")}</dt>
             <dd>{snapshot.profile.country}</dd>
           </div>
           <div>
-            <dt>Telephone</dt>
-            <dd>{snapshot.profile.phone || "Not supplied"}</dd>
+            <dt>{label("Telephone")}</dt>
+            <dd>{snapshot.profile.phone || label("Not supplied")}</dd>
           </div>
           <div>
-            <dt>Access</dt>
-            <dd>Invitation accepted · Email verified</dd>
+            <dt>{label("Access")}</dt>
+            <dd>{label("Invitation accepted · Email verified")}</dd>
           </div>
         </dl>
       </section>
@@ -7879,6 +7916,7 @@ function AdminSigningPackDialog({
 }
 
 function AdminCompliancePage() {
+  const { label, t } = usePartnerLanguage();
   const { snapshot, demo, refresh, updateCompliance } = usePortal();
   const [selected, setSelected] = useState<ComplianceRequirement | null>(null);
   const [message, setMessage] = useState("");
@@ -7920,7 +7958,7 @@ function AdminCompliancePage() {
     }
     setError("");
     setMessage(
-      `${requirement.title} uploaded for ${requirement.consultantName || "the consultant"} and queued for security checks.`,
+      `${label(requirement.title)} uploaded for ${requirement.consultantName || "the consultant"} and queued for security checks.`,
     );
   }
 
@@ -7980,15 +8018,15 @@ function AdminCompliancePage() {
         await refresh();
         if (status !== "rejected") {
           if (result.driveStatus === "synced")
-            setMessage(`${requirement.title} accepted and saved to Google Drive.`);
+            setMessage(`${label(requirement.title)} · ${label("Accepted")} · ${label("Saved to Google Drive")}`);
           else if (result.driveStatus === "syncing")
-            setMessage("Approved. Google Drive is processing this file.");
+            setMessage(label("Archive pending"));
           else
-            setError("Approved. Google Drive could not verify the copy. Retry the archive without uploading again.");
+            setError(t("Approved. Google Drive could not verify the copy. Retry the archive without uploading again.", "Akzeptiert. Die Kopie in Drive konnte nicht geprüft werden. Nur die Archivierung wiederholen.", "Aceptado. No se pudo verificar la copia en Drive. Reintente el archivo sin volver a subirlo."));
           return;
         }
       }
-      setMessage(`${requirement.title} marked ${status}.`);
+      setMessage(`${label(requirement.title)} · ${label(status === "accepted" ? "Accepted" : "Rejected")}`);
     } catch (error) {
       setError(
         error instanceof Error ? error.message : "Review could not be saved.",
@@ -8001,9 +8039,9 @@ function AdminCompliancePage() {
   return (
     <>
       <PageHeader
-        eyebrow="Administration"
-        title="Compliance review"
-        description="Review only files that have passed the configured malware scanning gate."
+        eyebrow={label("Administration")}
+        title={label("Compliance review")}
+        description={t("Check cleared evidence against the scope and country of registration. Partners provide their own insurance. DeepBridge does not arrange cover.", "Geprüfte Unterlagen mit Auftrag und Registrierungsland abgleichen. Partner versichern sich selbst. DeepBridge stellt keinen Versicherungsschutz bereit.", "Compruebe los documentos analizados según el encargo y el país de registro. Cada colaborador mantiene sus seguros. DeepBridge no proporciona cobertura.")}
       />
       {message ? (
         <p className="portal-form-message success" role="status">
@@ -8018,9 +8056,7 @@ function AdminCompliancePage() {
       <div className="portal-privacy-callout">
         <span aria-hidden="true">i</span>
         <p>
-          Administrators may prepare a consultant&apos;s onboarding pack here.
-          Every file is stored privately, scanned before viewing and recorded in
-          the audit history. PDF, JPG and PNG files are accepted, up to 10 MB.
+          {t("Administrators can upload evidence on a consultant’s behalf. Every file is stored privately, scanned before viewing and logged. PDF, JPG or PNG up to 10 MB.", "Die Administration kann Nachweise für Beratende hochladen. Jede Datei wird privat abgelegt, vor dem Öffnen geprüft und protokolliert. PDF, JPG oder PNG bis 10 MB.", "La administración puede cargar documentos en nombre del consultor. Cada archivo se guarda de forma privada, se analiza antes de abrirse y se registra. PDF, JPG o PNG hasta 10 MB.")}
         </p>
       </div>
       <div className="portal-review-list">
@@ -8040,78 +8076,78 @@ function AdminCompliancePage() {
             <div className="portal-review-heading">
               <div>
                 <p className="portal-card-label">
-                  {requirement.consultantName || "Consultant"}
+                  {requirement.consultantName || label("Independent consultant")}
                   {requirement.consultantEmail
                     ? ` · ${requirement.consultantEmail}`
                     : ""}
                 </p>
-                <h2>{requirement.title}</h2>
+                <h2>{label(requirement.title)}</h2>
               </div>
               <StatusPill status={requirement.status} />
             </div>
-            <p>{requirement.description}</p>
+            <p>{label(requirement.description)}</p>
             <dl className="portal-mini-list">
               <div>
-                <dt>Uploaded</dt>
-                <dd>{requirement.uploadedAt || "No submission"}</dd>
+                <dt>{label("Uploaded")}</dt>
+                <dd>{requirement.uploadedAt || label("No submission")}</dd>
               </div>
               <div>
-                <dt>Expiry</dt>
-                <dd>{requirement.expiryDate || "Not supplied"}</dd>
+                <dt>{label("Expiry")}</dt>
+                <dd>{requirement.expiryDate || label("Not supplied")}</dd>
               </div>
               <div>
-                <dt>File</dt>
-                <dd>{requirement.originalFilename || "No submission"}</dd>
+                <dt>{label("File")}</dt>
+                <dd>{requirement.originalFilename || label("No submission")}</dd>
               </div>
               <div>
-                <dt>Security scan</dt>
+                <dt>{label("Security scan")}</dt>
                 <dd>
                   {requirement.scanStatus === "clean"
-                    ? "Passed"
+                    ? label("Passed")
                     : requirement.scanStatus === "pending"
-                      ? "Checking…"
+                      ? label("Checking…")
                       : requirement.scanStatus
-                        ? "Needs replacement"
-                      : "Not applicable"}
+                        ? label("Needs replacement")
+                      : label("Not applicable")}
                 </dd>
               </div>
               {isAccepted && !demo ? (
                 <div>
                   <dt>Google Drive</dt>
                   <dd>{requirement.driveSyncStatus === "synced"
-                    ? "Saved to Google Drive"
+                    ? label("Saved to Google Drive")
                     : requirement.driveSyncStatus === "failed"
-                      ? "Archive failed. Retry required."
-                      : requirement.driveSyncStatus ? "Archive pending" : "No archive record"}</dd>
+                      ? label("Archive failed. Retry required.")
+                      : requirement.driveSyncStatus ? label("Archive pending") : label("No archive record")}</dd>
                 </div>
               ) : null}
             </dl>
               {hasSubmission && isScanPending ? (
                 <div className="portal-scan-progress portal-compliance-scan">
-                  <strong>Checking uploaded file</strong>
+                  <strong>{label("Checking uploaded file")}</strong>
                   <div
                     className="portal-scan-bar"
                     role="progressbar"
-                    aria-label={`${requirement.title} security check`}
+                    aria-label={`${label(requirement.title)} · ${label("Security scan")}`}
                   >
                     <span />
                   </div>
-                  <small>Review actions appear automatically when it passes.</small>
+                  <small>{label("Review actions appear automatically when it passes.")}</small>
                 </div>
               ) : null}
               {hasSubmission && scanFailed ? (
                 <p className="portal-review-rejected" role="alert">
-                  The file could not be cleared. Replace it to continue.
+                  {t("The file could not be cleared. Replace it to continue.", "Die Datei konnte nicht freigegeben werden. Bitte ersetzen.", "No se pudo validar el archivo. Sustitúyalo para continuar.")}
                 </p>
               ) : null}
               {isAccepted ? (
                 <p className="portal-review-complete" role="status">
                   <span aria-hidden="true">✓</span>
-                  Accepted by DeepBridge
+                  {label("Accepted by DeepBridge")}
                 </p>
               ) : isRejected ? (
                 <p className="portal-review-rejected" role="status">
-                  Rejected — replace the file or accept it after another review.
+                  {t("Rejected. Replace the file or accept it after another review.", "Abgelehnt. Datei ersetzen oder nach erneuter Prüfung annehmen.", "Rechazado. Sustituya el archivo o acéptelo tras otra revisión.")}
                 </p>
               ) : null}
               <div className="portal-review-actions">
@@ -8122,7 +8158,7 @@ function AdminCompliancePage() {
                     disabled={reviewing}
                     onClick={() => void review(requirement, "retry")}
                   >
-                    {reviewing ? "Checking…" : "Retry Drive archive"}
+                    {reviewing ? label("Checking…") : label("Retry Drive archive")}
                   </button>
                 ) : null}
                 {hasSubmission && isClean ? (
@@ -8136,8 +8172,8 @@ function AdminCompliancePage() {
                     onClick={() => void openSubmission(requirement)}
                   >
                     {openingSubmissionId === requirement.submissionId
-                      ? "Opening…"
-                      : "Open file"}
+                      ? label("Opening…")
+                      : label("Open file")}
                   </button>
                 ) : null}
                 <button
@@ -8146,7 +8182,7 @@ function AdminCompliancePage() {
                   disabled={reviewing}
                   onClick={() => setSelected(requirement)}
                 >
-                  {hasSubmission ? "Replace file" : "Upload file"}
+                  {hasSubmission ? label("Replace file") : label("Upload file")}
                 </button>
                 {hasSubmission && isClean && !isAccepted && !isRejected ? (
                   <button
@@ -8155,7 +8191,7 @@ function AdminCompliancePage() {
                     disabled={reviewing}
                     onClick={() => void review(requirement, "rejected")}
                   >
-                    {reviewing ? "Saving…" : "Reject"}
+                    {reviewing ? label("Saving…") : label("Reject")}
                   </button>
                 ) : null}
                 {hasSubmission && isClean && !isAccepted ? (
@@ -8165,7 +8201,7 @@ function AdminCompliancePage() {
                     disabled={reviewing}
                     onClick={() => void review(requirement, "accepted")}
                   >
-                    {reviewing ? "Saving…" : "Accept file"}
+                    {reviewing ? label("Saving…") : label("Accept file")}
                   </button>
                 ) : null}
               </div>
@@ -8176,8 +8212,8 @@ function AdminCompliancePage() {
       {selected ? (
         <UploadDialog
           requirement={selected}
-          contextLabel={`Administrator upload · ${selected.consultantName || "Consultant"}`}
-          introduction="Upload only evidence supplied or approved by the consultant. It will remain quarantined and unavailable for review until the security scan passes. The audit history records that DeepBridge uploaded it on the consultant's behalf."
+          contextLabel={`${label("Administrator")} · ${selected.consultantName || label("Independent consultant")}`}
+          introduction={t("Upload only evidence supplied or approved by the consultant. It will remain quarantined and unavailable for review until the security scan passes. The audit history records that DeepBridge uploaded it on the consultant's behalf.", "Nur von der Beratung bereitgestellte oder autorisierte Nachweise hochladen. Bis zur erfolgreichen Prüfung bleibt die Datei gesperrt. Der Upload durch DeepBridge wird protokolliert.", "Suba solo justificantes facilitados o autorizados por el consultor. El archivo queda en cuarentena hasta superar el análisis. La auditoría registra que DeepBridge realizó la carga en su nombre.")}
           onClose={() => setSelected(null)}
           onUpload={uploadForConsultant}
         />

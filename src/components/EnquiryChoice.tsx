@@ -11,7 +11,7 @@ export function EnquiryChoice({ enquiryType, onTypeChange, disabled }: {
   const { t } = useLocale();
   const choices = [
     { value: "client", label: t("Discuss a project", "Projekt besprechen", "Consultar un proyecto"), icon: BriefcaseBusiness },
-    { value: "consultant", label: t("Join our network", "Netzwerk beitreten", "Unirse a nuestra red"), icon: UsersRound },
+    { value: "consultant", label: t("Become a partner", "Partner werden", "Colabore con nosotros"), icon: UsersRound },
     { value: "general", label: t("General enquiry", "Allgemeine Anfrage", "Consulta general"), icon: MessageSquare },
   ] as const;
 

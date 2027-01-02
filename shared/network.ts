@@ -1,9 +1,24 @@
 import { opportunities, opportunitiesByRef } from "./opportunities.js";
 import { rolesById, type Language } from "./networkRoles.js";
 
-export const consentVersion = "network-1.1";
+export const consentVersion = "network-1.2";
+export const maxCvBytes = 2 * 1024 * 1024;
 
 const choice = (id: string, en: string, de: string, es: string) => ({ id, en, de, es });
+export const businessTypes = [
+  choice("independent", "Self-employed consultant", "Selbstständige Beratung", "Profesional autónomo"),
+  choice("company", "Own limited company", "Eigene Kapitalgesellschaft", "Sociedad propia"),
+  choice("firm", "Consulting firm", "Beratungsunternehmen", "Empresa de consultoría"),
+];
+export const coverOptions = [
+  choice("held", "Both policies in place", "Beide Versicherungen vorhanden", "Ambas pólizas en vigor"),
+  choice("arrange", "Will arrange before starting", "Abschluss vor Projektstart", "Las contrataré antes de empezar"),
+  choice("discuss", "Need to discuss requirements", "Anforderungen klären", "Necesito aclarar los requisitos"),
+];
+export const invoiceOptions = [
+  choice("yes", "Yes", "Ja", "Sí"),
+  choice("no", "Not yet", "Noch nicht", "Todavía no"),
+];
 export const availabilityOptions = [
   choice("now", "Available now", "Ab sofort", "Inmediata"),
   choice("month", "Within a month", "Innerhalb eines Monats", "En un mes"),
@@ -27,6 +42,11 @@ export const modes = [
 
 export type Registration = {
   name: string;
+  businessType: string;
+  businessName: string;
+  registrationCountry: string;
+  cover: string;
+  invoice: string;
   email: string;
   currentLocation: string;
   roles: string[];
@@ -43,11 +63,12 @@ export type Registration = {
   consent: boolean;
 };
 
-export const limits = { name: 140, email: 254, currentLocation: 140, otherRole: 120, otherLanguages: 100, linkedin: 500, message: 1800 };
-export type FieldError = "required" | "email" | "url" | "tooLong" | "selection";
-export type ProfileErrors = Partial<Record<keyof Registration, FieldError>>;
+export const limits = { businessName: 160, registrationCountry: 100, name: 140, email: 254, currentLocation: 140, otherRole: 120, otherLanguages: 100, linkedin: 500, message: 1800 };
+export type FieldError = "required" | "email" | "url" | "tooLong" | "selection" | "pdf";
+export type ProfileErrors = Partial<Record<keyof Registration | "cv", FieldError>>;
 export type NetworkProfile = Omit<Registration, "consent"> & {
   id: string;
+  cvStatus?: "pending" | "clean" | "infected" | "failed" | null;
   registeredAt: string;
   expiresAt: string;
   shortlisted: boolean;
@@ -71,6 +92,11 @@ export function parseRegistration(input: Record<string, unknown>) {
   const profile: Registration = {
     language: language === "es" || language === "de" ? language : "en",
     name: text(input.name),
+    businessType: text(input.businessType),
+    businessName: text(input.businessName),
+    registrationCountry: text(input.registrationCountry),
+    cover: text(input.cover),
+    invoice: text(input.invoice),
     email: text(input.email).toLowerCase(),
     currentLocation: text(input.currentLocation),
     roles, languages, opportunities: list(selected),
@@ -106,6 +132,11 @@ export function parseRegistration(input: Record<string, unknown>) {
   if (!validChoice(availabilityOptions, profile.availability)) errors.availability = "selection";
   if (!validChoice(modes, profile.mode)) errors.mode = "selection";
   if (!profile.consent || profile.consentVersion !== consentVersion) errors.consent = "required";
+  if (!validChoice(businessTypes, profile.businessType)) errors.businessType = "selection";
+  if (!validChoice(coverOptions, profile.cover)) errors.cover = "selection";
+  if (!validChoice(invoiceOptions, profile.invoice)) errors.invoice = "selection";
+  if (!profile.businessName) errors.businessName = "required";
+  if (!profile.registrationCountry) errors.registrationCountry = "required";
   for (const key of Object.keys(limits) as Array<keyof typeof limits>) {
     if (profile[key].length > limits[key]) errors[key] = "tooLong";
     if (profile[key].includes("\u0000")) errors[key] = "selection";

@@ -401,9 +401,9 @@ function Footer() {
         <Link to={path("/contact")}>{t("Contact", "Kontakt", "Contacto")}</Link>
       </div>
       <div>
-        <h2>{t("For professionals", "Für Experten", "Para profesionales")}</h2>
-        <Link to={path("/for-consultants")}>{t("Professional network", "Expertennetzwerk", "Red de profesionales")}</Link>
-        <Link to={path("/opportunities")}>{t("Opportunities", "Projektmöglichkeiten", "Oportunidades")}</Link>
+        <h2>{t("Consulting partners", "Beratungspartner", "Consultores asociados")}</h2>
+        <Link to={path("/for-consultants")}>{t("Consulting network", "Beratungsnetzwerk", "Red de consultoría")}</Link>
+        <Link to={path("/opportunities")}>{t("Transformation programmes", "Transformationsprogramme", "Programas de transformación")}</Link>
         <a href="https://portal.deepbridgeadvisory.com/login">
           {t("Consultant portal", "Expertenportal", "Portal de profesionales")} <ArrowUpRight size={16} aria-hidden="true" />
         </a>
