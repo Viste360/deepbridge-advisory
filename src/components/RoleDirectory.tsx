@@ -16,18 +16,14 @@ export function NetworkInvitation() {
       <div className="shell">
         <img src="/images/transformation/workshop.webp" alt="" width="1600" height="900" loading="lazy" />
         <div>
-          <p className="eyebrow">{t("For professionals", "Für Experten", "Para profesionales")}</p>
-          <h2>{t("What’s your next assignment?", "Ihr nächster Projekteinsatz", "¿Cuál será su próximo proyecto?")}</h2>
-          <p>{t(
-            "Tell us what you do best and when you’re available. We’ll consider you for upcoming projects and contact you when your experience fits the brief.",
-            "Teilen Sie uns mit, worauf Sie spezialisiert sind und ab wann Sie Zeit haben. Wir berücksichtigen Sie bei künftigen Projekten und melden uns, wenn Ihr Profil passt.",
-            "Cuéntenos cuál es su especialidad y cuándo estará disponible. Le tendremos en cuenta para próximos proyectos y le contactaremos cuando su experiencia encaje.",
-          )}</p>
+          <p className="eyebrow">{t("Consulting partners", "Beratungspartner", "Consultores asociados")}</p>
+          <h2>{t("How our teams work together", "So arbeiten unsere Teams", "Cómo colaboran nuestros equipos")}</h2>
+          <p>{t("When a plant changes its production schedule, the warehouse needs the right pick list. Our planning, logistics and SAP specialists work together to make that handover reliable.", "Ändert das Werk die Reihenfolge der Aufträge, braucht das Lager die passende Kommissionierliste. Planung, Logistik und SAP-Beratung stimmen diesen Übergang gemeinsam ab.", "Si cambia la secuencia de producción, el almacén necesita una lista de preparación actualizada. Nuestros equipos de planificación, logística y SAP coordinan ese traspaso.")}</p>
           <div className="featured-roles">
             {["cfo", "ewm-tm", "planning", "pp-qm"].map(id =>
               <Link key={id} to={path(profileLink(id))}>{rolesById.get(id)![locale]} <ArrowUpRight size={16} aria-hidden="true" /></Link>)}
           </div>
-          <ButtonLink to="/for-consultants#roles">{t("Explore all roles", "Alle Rollen ansehen", "Ver todos los perfiles")}</ButtonLink>
+          <ButtonLink to="/for-consultants#roles">{t("Explore our disciplines", "Fachgebiete entdecken", "Ver especialidades")}</ButtonLink>
         </div>
       </div>
     </section>
@@ -45,13 +41,9 @@ export function RoleDirectory() {
     <section className="section role-directory" id="roles" tabIndex={-1}>
       <div className="shell">
         <div className="role-intro">
-          <p className="eyebrow">{t("Professional network", "Expertennetzwerk", "Red de profesionales")}</p>
+          <p className="eyebrow">{t("Consulting network", "Beratungsnetzwerk", "Red de consultoría")}</p>
           <h2>{t("Find your specialism", "Ihr Fachgebiet", "Encuentre su especialidad")}</h2>
-          <p>{t(
-            "Choose the role that best describes your work. You can register before a project opens and add up to two more roles.",
-            "Wählen Sie Ihre Hauptrolle. Sie können sich schon vor einer Ausschreibung für künftige Projekte vormerken lassen und bis zu zwei weitere Rollen angeben.",
-            "Elija su perfil principal. Puede registrarse antes de que se publique un proyecto y añadir hasta dos especialidades más.",
-          )}</p>
+          <p>{t("Select up to three areas in which you or your consultancy can deliver work. Tell us about a change you have implemented.", "Wählen Sie bis zu drei Fachgebiete Ihrer Beratung. Beschreiben Sie eine Veränderung, die Sie umgesetzt haben.", "Elija hasta tres especialidades que ofrece como profesional o empresa y describa un cambio que haya implantado.")}</p>
           <label className="role-search">
             <Search size={21} aria-hidden="true" />
             <input type="search" aria-label={label} placeholder={t("Search e.g. CFO, EWM, logistics", "Suche z. B. CFO, EWM, Logistik", "Buscar CFO, EWM, logística…")} value={query} onChange={event => setQuery(event.target.value)} />
@@ -82,7 +74,7 @@ export function RoleDirectory() {
                   {group.roles.map(item => (
                     <li key={item.id}>
                       <Link to={path(profileLink(item.id))}>
-                        <span className="visually-hidden">{t("Register as", "Profil anlegen für", "Registrarse como")} </span>
+                        <span className="visually-hidden">{t("Introduce your practice in", "Beratung vorstellen für", "Presente su experiencia en")} </span>
                         {item[locale]} <ArrowUpRight size={17} aria-hidden="true" />
                       </Link>
                     </li>
@@ -93,7 +85,7 @@ export function RoleDirectory() {
           })}
           <div className="role-other">
             <h3>{t("Don’t see your role?", "Ihre Rolle fehlt?", "¿No ve su especialidad?")}</h3>
-            <ButtonLink to={profileLink("other")} variant="text">{t("Tell us what you do", "Fachgebiet angeben", "Describa su perfil")}</ButtonLink>
+            <ButtonLink to={profileLink("other")} variant="text">{t("When a plant changes its production schedule, the warehouse needs the right pick list. Our planning, logistics and SAP specialists work together to make that handover reliable.", "Ändert das Werk die Reihenfolge der Aufträge, braucht das Lager die passende Kommissionierliste. Planung, Logistik und SAP-Beratung stimmen diesen Übergang gemeinsam ab.", "Si cambia la secuencia de producción, el almacén necesita una lista de preparación actualizada. Nuestros equipos de planificación, logística y SAP coordinan ese traspaso.")}</ButtonLink>
           </div>
         </div>
       </div>

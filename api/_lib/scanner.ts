@@ -14,7 +14,7 @@ export interface ScanRequest {
   objectId: string;
   bucket: string;
   storagePath: string;
-  artifactKind?: "final" | "certificate";
+  artifactKind?: "final" | "certificate" | "network_cv";
 }
 
 export function scannerConfigured() {

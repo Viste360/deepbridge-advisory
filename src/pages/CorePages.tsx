@@ -4,7 +4,7 @@ import { AutomotiveOpportunities } from "../components/AutomotiveOpportunities";
 import { RoleDirectory } from "../components/RoleDirectory";
 import { rolesById } from "../../shared/networkRoles";
 import { PageMeta } from "../components/SiteShell";
-import { ButtonLink, Notice, PageHero, ProcessSection, SectionHeading, SplitCta } from "../components/Ui";
+import { ButtonLink, PageHero, ProcessSection, SectionHeading, SplitCta } from "../components/Ui";
 import { expertiseAreas, getExpertise, getSiteContent } from "../content/siteContent";
 import { buildServiceSchema } from "../config/structuredData";
 import { useLocale } from "../i18n";
@@ -19,8 +19,8 @@ export function ExpertisePage() {
       <PageHero
         photo="assembly"
         eyebrow={t("Expertise", "Leistungen", "Especialidades")}
-        title={t("Specialists for industrial projects.", "Fachleute für Industrieprojekte.", "Especialistas en proyectos industriales.")}
-        intro={t("From an SAP rollout to a change in production leadership, we match the scope of your project with the skills and availability of independent specialists.", "Von der SAP-Einführung bis zum Wechsel in der Produktionsleitung stimmen wir die Aufgaben mit der Erfahrung und Verfügbarkeit unabhängiger Fachleute ab.", "Desde una implantación de SAP hasta un cambio en la dirección de producción, buscamos profesionales independientes con la experiencia y disponibilidad que requiere su proyecto.")}
+        title={t("Industrial transformation in practice.", "Industrieprojekte in der Praxis.", "Transformación industrial en la práctica.")}
+        intro={t("From SAP rollouts to a change in plant leadership, we agree the work, bring the team together and plan the handover with you.", "Vom SAP-Rollout bis zum Wechsel in der Werksleitung klären wir mit Ihnen den Auftrag, stellen das Team zusammen und planen die Übergabe.", "Desde una implantación de SAP hasta un cambio en la dirección de planta, acordamos el alcance, reunimos al equipo y planificamos la entrega con usted.")}
         aside={<ButtonLink to="/contact?type=client#contact-form">{t("Discuss your project", "Projekt besprechen", "Hablemos de su proyecto")}</ButtonLink>}
       />
       <section className="section expertise-detail-section">
@@ -40,7 +40,7 @@ export function ExpertisePage() {
                   <h2>{service.title}</h2>
                   <p>{service.summary}</p>
                   <ul className="plain-list">{service.details.map((detail) => <li key={detail}>{detail}</li>)}</ul>
-                  <h3 className="request-profile">{t("Request a specialist", "Fachkraft anfragen", "Solicite un especialista")}</h3>
+                  <h3 className="request-profile">{t("Discuss your transformation", "Transformation besprechen", "Hablemos de su transformación")}</h3>
                   <div className="featured-roles">
                     {sampleRoles[index].map(id => (
                       <Link key={id} to={path(`/contact?type=client&role=${id}#contact-form`)}>
@@ -153,18 +153,18 @@ export function ConsultantsPage() {
       <PageMeta path="/for-consultants" />
       <PageHero
         photo="workshop"
-        eyebrow={t("For professionals", "Für Experten", "Para profesionales")}
-        title={t("Join our network of specialists.", "Unser Netzwerk für Fachleute.", "Únase a nuestra red de especialistas.")}
-        intro={t("Whether you lead finance through a transition or plan an SAP warehouse rollout, tell us where you can help. We’ll consider you for our next project and get in touch when there’s a fit.", "Ob Sie die Finanzleitung auf Zeit übernehmen oder SAP im Lager einführen, zeigen Sie uns Ihre Stärken. Wir berücksichtigen Sie für unsere nächsten Projekte und melden uns bei einem passenden Einsatz.", "Tanto si asume la dirección financiera interina como si implanta SAP en un almacén, cuéntenos su experiencia. Le tendremos en cuenta para nuestros próximos proyectos y le contactaremos cuando haya un encargo adecuado.")}
-        aside={<ButtonLink to="#roles">{t("Find your role", "Passende Rolle finden", "Encuentre su perfil")}</ButtonLink>}
+        eyebrow={t("Consulting partners", "Beratungspartner", "Consultores asociados")}
+        title={t("Become a consulting partner.", "Beratungspartner werden.", "Colabore con DeepBridge.")}
+        intro={t("We work with independent consultants and consulting firms. You contract and invoice through your own business for a defined part of a client programme.", "Wir arbeiten mit selbstständigen Beraterinnen und Beratern sowie Beratungsunternehmen. Sie schließen den Vertrag im eigenen Namen oder über Ihr Unternehmen und rechnen vereinbarte Leistungen selbst ab.", "Colaboramos con profesionales autónomos y empresas de consultoría. Contrata y factura por cuenta propia o a través de su empresa por una parte definida del proyecto.")}
+        aside={<ButtonLink to="#roles">{t("Explore specialisms", "Fachgebiete ansehen", "Ver especialidades")}</ButtonLink>}
       />
       <RoleDirectory />
       <section className="section">
         <div className="shell consultant-grid">
           <div>
             <p className="eyebrow">{t("What to expect", "Was Sie erwarten können", "Qué puede esperar")}</p>
-            <h2>{t("A relevant assignment begins with a clear conversation.", "Ein passender Einsatz beginnt mit einem klaren Gespräch.", "Un encargo adecuado comienza con una conversación clara.")}</h2>
-            <p>{t("Assignments may involve a defined specialist role, an interim leadership need or collaboration with complementary professionals. We assess the fit against your experience and the actual project requirements.", "Ein Einsatz kann eine spezialisierte Fachaufgabe, eine interimistische Führungsrolle oder die Zusammenarbeit mit weiteren Experten umfassen. Wir prüfen, wie Ihre Erfahrung zu den konkreten Projektanforderungen passt.", "Los encargos pueden consistir en una función especializada, una necesidad de dirección interina o la colaboración con profesionales complementarios. Valoramos el encaje entre su experiencia y los requisitos reales del proyecto.")}</p>
+            <h2>{t("Before a project starts", "Vor dem Projektstart", "Antes de empezar")}</h2>
+            <p>{t("We agree the scope, fees, deliverables and handover with your business. You arrange and maintain your own professional indemnity and public liability insurance. DeepBridge does not provide this cover.", "Wir vereinbaren mit Ihnen Leistungsumfang, Honorar, Ergebnisse und Übergabe. Sie sorgen selbst für eine gültige Berufshaftpflicht- und Betriebshaftpflichtversicherung. DeepBridge stellt diesen Versicherungsschutz nicht bereit.", "Acordamos el alcance, los honorarios, los entregables y el traspaso. Usted contrata y mantiene sus propios seguros de responsabilidad civil profesional y de explotación. DeepBridge no proporciona estas coberturas.")}</p>
           </div>
           <ul className="expectation-list">{consultantExpectations.map((item) => <li key={item}><span aria-hidden="true">—</span>{item}</li>)}</ul>
         </div>
@@ -183,10 +183,10 @@ export function ConsultantsPage() {
         <div className="shell">
           <p className="eyebrow">{t("Your next assignment", "Ihr nächster Einsatz", "Su próximo encargo")}</p>
           <h2>{t("Let us know where you can contribute.", "Zeigen Sie uns, wo Sie unterstützen können.", "Cuéntenos dónde puede aportar.")}</h2>
-          <p>{t("Share your expertise, location, languages and availability so we can consider your profile when a relevant requirement arises.", "Teilen Sie uns Ihre Expertise, Ihren Standort, Ihre Sprachen und Ihre Verfügbarkeit mit, damit wir Ihr Profil bei passenden Anfragen berücksichtigen können.", "Comparta su especialización, ubicación, idiomas y disponibilidad para que podamos tener en cuenta su perfil cuando surja una necesidad adecuada.")}</p>
+          <p>{t("Show us what your business delivers. Include an example of a change you helped a client sustain, your working languages and your availability.", "Zeigen Sie uns, was Ihre Beratung leistet. Beschreiben Sie eine Veränderung, die ein Kunde dauerhaft übernommen hat, sowie Ihre Arbeitssprachen und Verfügbarkeit.", "Cuéntenos qué aporta su consultoría. Describa un cambio que un cliente mantuvo en el tiempo e indique sus idiomas y disponibilidad.")}</p>
           <div className="hero-actions">
-            <ButtonLink to="/contact?type=consultant#contact-form">{t("Join the professional network", "Teil des Expertennetzwerks werden", "Únase a la red de profesionales")}</ButtonLink>
-            <ButtonLink to="/opportunities" variant="text">{t("Explore six automotive roles", "Sechs Projektrollen im Automobilbau", "Próximos proyectos")}</ButtonLink>
+            <ButtonLink to="/contact?type=consultant#contact-form">{t("Introduce your consultancy", "Beratung vorstellen", "Presente su consultoría")}</ButtonLink>
+            <ButtonLink to="/opportunities" variant="text">{t("Explore the automotive programme", "Automobilprojekt ansehen", "Ver el programa de automoción")}</ButtonLink>
           </div>
         </div>
       </section>
@@ -204,7 +204,7 @@ export function AboutPage() {
         photo="hamburg"
         eyebrow={t("About DeepBridge", "Über DeepBridge", "Quiénes somos")}
         title={t("Industrial advisory across Europe.", "Industrieberatung in Europa.", "Consultoría industrial en Europa.")}
-        intro={t("DeepBridge connects industrial project needs with experienced professionals and practical delivery coordination.", "DeepBridge verbindet die Anforderungen industrieller Projekte mit erfahrenen Fachleuten und einer praxisnahen Begleitung der Umsetzung.", "DeepBridge conecta las necesidades de los proyectos industriales con profesionales experimentados y una coordinación práctica de la ejecución.")}
+        intro={t("We work alongside plant, finance and technology teams to change how industrial businesses plan, produce and deliver.", "Wir arbeiten mit Werken, Finanzabteilungen und IT-Teams daran, wie Industrieunternehmen planen, fertigen und liefern.", "Trabajamos con los equipos de planta, finanzas y tecnología para mejorar la planificación, la producción y las entregas.")}
         aside={<ButtonLink to="/contact?type=client#contact-form">{t("Start a conversation", "Gespräch beginnen", "Iniciemos una conversación")}</ButtonLink>}
       />
       <section className="section story-section">
@@ -212,7 +212,7 @@ export function AboutPage() {
           <p className="eyebrow">{t("Our approach", "Unser Ansatz", "Nuestro enfoque")}</p>
           <div>
             <p className="story-lead">{t("We work with organisations navigating transformation, operational pressure and temporary leadership needs.", "Wir unterstützen Unternehmen in Transformationsphasen, bei operativen Herausforderungen und bei temporärem Führungsbedarf.", "Trabajamos con organizaciones que afrontan procesos de transformación, presión operativa y necesidades temporales de dirección.")}</p>
-            <p>{t("Our approach combines clear scoping, selective expertise and continued involvement throughout the assignment. We bring the client's operating context together with the practical experience of independent professionals and interim managers.", "Unser Ansatz verbindet eine klare Auftragsklärung, gezielt ausgewählte Expertise und eine kontinuierliche Begleitung des Einsatzes. Wir bringen das betriebliche Umfeld des Kunden mit der praktischen Erfahrung selbstständiger Fachleute und Interim-Manager zusammen.", "Nuestro enfoque combina un alcance claro, experiencia seleccionada y una implicación continua durante el encargo. Conectamos el contexto operativo del cliente con la experiencia práctica de profesionales independientes y directivos interinos.")}</p>
+            <p>{t("Our first step is to agree what needs to change and how the client will measure it. We bring the right disciplines into one project team and stay through implementation and handover.", "Zuerst klären wir mit dem Kunden, was sich ändern soll und wie sich die Wirkung messen lässt. Wir bündeln die nötigen Fachgebiete in einem Projektteam und begleiten die Umsetzung bis zur Übergabe.", "Primero acordamos con el cliente qué debe cambiar y cómo medirlo. Reunimos las especialidades necesarias en un equipo de proyecto y acompañamos la implantación hasta el traspaso.")}</p>
             <p>{t("Our European focus centres on London, Munich and Madrid, with particular attention to industrial programmes in Germany.", "Unser europäischer Fokus liegt auf London, München und Madrid, mit besonderem Augenmerk auf Industrieprojekte in Deutschland.", "Nuestro enfoque europeo se centra en Londres, Múnich y Madrid, con especial atención a los proyectos industriales en Alemania.")}</p>
           </div>
         </div>
@@ -225,12 +225,12 @@ export function AboutPage() {
       </section>
       <section className="section">
         <div className="shell editorial-grid">
-          <p className="eyebrow">{t("Our professional network", "Unser Expertennetzwerk", "Nuestra red de profesionales")}</p>
+          <p className="eyebrow">{t("Our project teams", "Unsere Projektteams", "Nuestros equipos de proyecto")}</p>
           <div>
-            <h2>{t("Relevant people. An agreed way of working.", "Passende Fachleute. Eine abgestimmte Zusammenarbeit.", "Profesionales adecuados. Una forma de trabajar acordada.")}</h2>
-            <p>{t("We consider professionals for the experience an assignment needs: the processes they understand, the operating environments they know and the responsibilities they can take on. Availability, language, travel and working arrangements are part of that discussion.", "Wir betrachten Fachleute im Hinblick auf die Erfahrung, die ein Auftrag erfordert: die Prozesse, die sie verstehen, das betriebliche Umfeld, das sie kennen, und die Verantwortung, die sie übernehmen können. Verfügbarkeit, Sprachen, Reisebereitschaft und Arbeitsmodell gehören zu diesem Gespräch.", "Valoramos a los profesionales por la experiencia que requiere cada encargo: los procesos que conocen, los entornos operativos en los que han trabajado y las responsabilidades que pueden asumir. La disponibilidad, los idiomas, los desplazamientos y el modelo de trabajo forman parte de esa conversación.")}</p>
-            <p>{t("DeepBridge remains the agreed point of coordination, bringing the client and the professionals together around progress, issues and continuity. The responsibilities of all parties are defined for the specific engagement.", "DeepBridge bleibt der vereinbarte Ansprechpartner für die Koordination und begleitet den Austausch zwischen Kunde und Experten zu Fortschritt, Problemen und Kontinuität. Die Verantwortung aller Beteiligten wird für den jeweiligen Auftrag festgelegt.", "DeepBridge mantiene el papel de interlocutor acordado para la coordinación entre el cliente y los profesionales en torno al avance, las incidencias y la continuidad. Las responsabilidades de todas las partes se definen para cada colaboración.")}</p>
-            <ButtonLink to="/for-consultants" variant="text">{t("For professionals", "Für Experten", "Para profesionales")}</ButtonLink>
+            <h2>{t("One plant, several disciplines.", "Ein Werk, mehrere Fachgebiete.", "Una planta, varias especialidades.")}</h2>
+            <p>{t("A planning issue rarely stops at the planning desk. A change to an SAP production order can affect picking in the warehouse, quality checks and the figures finance reports at month end.", "Ein Planungsproblem betrifft selten nur die Disposition. Eine Änderung am SAP-Fertigungsauftrag kann sich auf die Kommissionierung, die Qualitätsprüfung und den Monatsabschluss auswirken.", "Un problema de planificación rara vez se queda en ese departamento. Un cambio en una orden de SAP puede afectar a la preparación en almacén, al control de calidad y al cierre mensual.")}</p>
+            <p>{t("DeepBridge coordinates the work with the client. Independent consultants and consulting firms take on defined parts of the programme and see them through to handover.", "DeepBridge koordiniert die Arbeit mit dem Kunden. Selbstständige und Beratungsunternehmen übernehmen klar abgegrenzte Arbeitspakete bis zur Übergabe.", "DeepBridge coordina el trabajo con el cliente. Los profesionales autónomos y las consultoras se responsabilizan de partes definidas del programa hasta el traspaso.")}</p>
+            <ButtonLink to="/for-consultants" variant="text">{t("Consulting partners", "Beratungspartner", "Consultores asociados")}</ButtonLink>
           </div>
         </div>
       </section>
@@ -259,21 +259,7 @@ export function OpportunitiesPage() {
   return (
     <>
       <PageMeta path="/opportunities" />
-      {locale === "es" ? (
-        <>
-          <PageHero
-            photo="terminal"
-            eyebrow="Próximos proyectos"
-            title="Cuente con nosotros para su próximo proyecto."
-            intro="Actualmente no hay vacantes publicadas. A menudo buscamos especialistas directamente en nuestra red. Presente su perfil aunque falten meses para que esté disponible."
-            aside={<ButtonLink to="/contact?type=consultant#contact-form">Registrar mi perfil</ButtonLink>}
-          />
-          <RoleDirectory />
-          <div className="shell opportunity-note">
-            <Notice>El registro no garantiza un proyecto ni establece una relación laboral. Antes de presentarle a un cliente, acordamos el alcance, los honorarios y la ubicación.</Notice>
-          </div>
-        </>
-      ) : <AutomotiveOpportunities locale={locale} />}
+      <AutomotiveOpportunities locale={locale} />
     </>
   );
 }

@@ -1,7 +1,15 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { findRoles } from "../../shared/networkRoles.js";
-import { parseNetworkRequest, parseRegistration } from "../../shared/network.js";
+import { maxCvBytes, parseNetworkRequest, parseRegistration } from "../../shared/network.js";
 import { enforceRateLimit, getSupabaseAdmin, json, PortalHttpError, readJsonBody, requirePortalUser } from "./server.js";
+
+// 2 MiB PDF in base64 plus the existing text form, below the function limit.
+export function validCv(value: unknown): value is string {
+  if (typeof value !== "string" || value.length > Math.ceil(maxCvBytes / 3) * 4 || !value.startsWith("JVBERi")) return false;
+  const bytes = Buffer.from(value, "base64");
+  return bytes.length <= maxCvBytes && bytes.toString("base64") === value
+    && bytes.subarray(0, 5).toString() === "%PDF-" && bytes.subarray(-1024).includes("%%EOF");
+}
 
 type Operation = "register_network_profile" | "manage_network_profiles";
 type NetworkService = {
@@ -35,18 +43,23 @@ export function networkHandler(admin: boolean, service: NetworkService = live) {
     const origin = req.headers.origin;
     if (origin && URL.parse(origin)?.host !== req.headers.host)
       return json(res, 403, { error: "Invalid origin." });
-    if (Number(req.headers["content-length"]) > 16000) return json(res, 413, { error: "Request too large." });
+    const limit = admin ? 16000 : Math.ceil(maxCvBytes / 3) * 4 + 16000;
+    if (Number(req.headers["content-length"]) > limit) return json(res, 413, { error: "Request too large." });
 
     try {
       await service.authorize(req, res, admin);
-      const input = await readJsonBody(req).catch(() => null);
-      if (!input || typeof input !== "object" || Array.isArray(input) || JSON.stringify(input).length > 16000)
+      const input = await readJsonBody(req, limit).catch(() => null);
+      if (!input || typeof input !== "object" || Array.isArray(input))
         return json(res, 400, { error: "Invalid request." });
 
+      const { cv, ...form } = input;
+      if (JSON.stringify(form).length > 16000 || (admin && cv !== undefined))
+        return json(res, 400, { error: "Invalid request." });
       if (!admin) {
-        const { profile, errors } = parseRegistration(input);
+        const { profile, errors } = parseRegistration(form);
         if (input._gotcha || Object.keys(errors).length) return json(res, 422, { error: "Invalid profile." });
-        await service.run("register_network_profile", profile);
+        if (cv !== undefined && !validCv(cv)) return json(res, 422, { error: "Invalid PDF." });
+        await service.run("register_network_profile", cv === undefined ? profile : { ...profile, cv });
         return json(res, 202, { accepted: true });
       }
       const request = parseNetworkRequest(input);

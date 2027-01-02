@@ -5,7 +5,7 @@ import { opportunities, opportunitiesByRef, selectedOpportunities } from "../../
 import { ButtonLink } from "./Ui";
 import "../styles/opportunities.css";
 
-type Language = "en" | "de";
+type Language = "en" | "de" | "es";
 type Brief = { outcome: string; experience: string };
 
 const briefs: Record<string, Record<Language, Brief>> = {
@@ -18,6 +18,10 @@ const briefs: Record<string, Record<Language, Brief>> = {
       outcome: "Zwei Aufträge konkurrieren um dieselbe Linie. Wie lässt sich dieser Engpass schon vor Schichtbeginn erkennen?",
       experience: "Leitung von Teilprojekten in der Produktionsplanung und Praxis mit SAP PP/MM, MRP und Kapazitätsplanung.",
     },
+    es: {
+      outcome: "Dos órdenes compiten por una misma línea. Identifique las restricciones de capacidad antes de iniciar el turno.",
+      experience: "Proyectos de planificación de producción, SAP PP/MM, MRP y planificación de capacidad.",
+    },
   },
   quality: {
     en: {
@@ -27,6 +31,10 @@ const briefs: Record<string, Record<Language, Brief>> = {
     de: {
       outcome: "Der 8D-Bericht ist abgeschlossen, der Fehler tritt wieder auf. Finden Sie die Ursache und prüfen Sie, ob die Maßnahme auch nach dem nächsten Werkzeugwechsel wirkt.",
       experience: "Mehrjährige Erfahrung im Qualitätsmanagement bei einem Autohersteller oder Zulieferer ist erforderlich, ebenso Praxis mit SAP QM, IATF 16949 und den Automotive Core Tools.",
+    },
+    es: {
+      outcome: "Tras cerrar un informe 8D reaparece un defecto. Compruebe que la solución funciona después del siguiente cambio de herramienta.",
+      experience: "Calidad en automoción en un fabricante o proveedor, SAP QM, IATF 16949 y Core Tools.",
     },
   },
   lean: {
@@ -38,6 +46,10 @@ const briefs: Record<string, Record<Language, Brief>> = {
       outcome: "Die Montage ändert die Reihenfolge, im Lager gilt noch die alte Pickliste. Verbessern Sie die Übergabe und prüfen Sie, ob die Fehlerquote sinkt.",
       experience: "Lean-Projekte in der Fertigung, Wertstromanalyse und praktische Kenntnisse in mindestens zwei relevanten SAP-Modulen.",
     },
+    es: {
+      outcome: "La secuencia de montaje cambia y el almacén usa la lista anterior. Rediseñe el traspaso y mida los errores de preparación.",
+      experience: "Lean industrial, mapas de flujo de valor y experiencia práctica con al menos dos módulos SAP.",
+    },
   },
   pmo: {
     en: {
@@ -47,6 +59,10 @@ const briefs: Record<string, Record<Language, Brief>> = {
     de: {
       outcome: "Sechs Teilprojekte liegen im Plan. Kann der Test starten? Klären Sie Abhängigkeiten und Zuständigkeiten und bereiten Sie Entscheidungen für den Lenkungskreis vor.",
       experience: "Leitung eines Industrieprogramms oder PMO, Erfahrung mit SAP-Tests und Einführungen sowie Berichterstattung an die Geschäftsleitung.",
+    },
+    es: {
+      outcome: "Antes de iniciar las pruebas, identifique las dependencias entre las seis áreas y acuerde las decisiones con el comité de dirección.",
+      experience: "Dirección de programas industriales o PMO, pruebas SAP, implantación e informes a dirección.",
     },
   },
   bi: {
@@ -58,6 +74,10 @@ const briefs: Record<string, Record<Language, Brief>> = {
       outcome: "Zwei Berichte zeigen unterschiedliche Werte für die Liefertreue. Verfolgen Sie beide Berechnungen bis zu den SAP-Daten und klären Sie die Definition mit den Fachbereichen.",
       experience: "Analyse von SAP-Daten mit Power BI, DAX, Power Query und SQL sowie Prüfung betrieblicher Kennzahlen mit den Fachbereichen.",
     },
+    es: {
+      outcome: "Dos informes discrepan sobre las entregas. Rastree el cálculo en SAP y acuerde una definición común con los usuarios.",
+      experience: "Power BI, DAX, Power Query, SQL y validación de indicadores operativos con datos SAP.",
+    },
   },
   scm: {
     en: {
@@ -68,17 +88,21 @@ const briefs: Record<string, Record<Language, Brief>> = {
       outcome: "Volle Regale, aber ein Teil fehlt am Band. Vermeiden Sie mit Werk und Lieferanten Engpässe und behalten Sie dabei die Bestände im Blick.",
       experience: "Werkslogistik, Disposition und Engpassmanagement. SAP MM und mindestens eines der Module SD, PP, WM oder EWM.",
     },
+    es: {
+      outcome: "Falta una pieza crítica pese al alto inventario. Coordine planta y proveedores para evitar paradas sin acumular existencias.",
+      experience: "Logística de planta, planificación de materiales y gestión de faltantes. SAP MM y al menos uno de SD, PP, WM o EWM.",
+    },
   },
 };
 
 export function AutomotiveOpportunities({ locale }: { locale: Language }) {
-  const de = locale === "de";
+  const t = (en: string, de: string, es: string) => ({ en, de, es })[locale];
   const { search, hash } = useLocation();
   const navigate = useNavigate();
   const params = new URLSearchParams(search);
   const [selected, setSelection] = useOptimistic(selectedOpportunities(params));
   const first = opportunitiesByRef.get(selected[0]);
-  const cta = de ? "Interesse anmelden" : "Register your interest";
+  const cta = t("Propose a collaboration", "Zusammenarbeit vorschlagen", "Proponer una colaboración");
 
   function changeSelection(references: string[]) {
     const next = new URLSearchParams(params);
@@ -96,54 +120,48 @@ export function AutomotiveOpportunities({ locale }: { locale: Language }) {
       <section className="page-hero with-photo automotive-hero">
         <img className="page-hero-image" src="/images/transformation/assembly.webp" fetchPriority="high" alt="" />
         <div className="shell">
-          <p className="eyebrow">{de ? "Projektmöglichkeiten" : "Consulting opportunities"}</p>
-          <h1>{de ? "Transformation" : "Automotive"} <em>{de ? "im Automobilbau" : "transformation"}</em></h1>
-          <p className="automotive-intro">{de
-            ? "DeepBridge stellt ein sechsköpfiges Beratungsteam für ein geplantes Transformationsprojekt zusammen. Gemeinsam mit den Fachleuten vor Ort prüfen wir, wie Planung, Fertigung, Qualität und Logistik zusammenspielen."
-            : "At DeepBridge, we’re bringing together six consultants for a proposed transformation project. We’ll work alongside plant teams to see how planning, production, quality and logistics fit together."}</p>
+          <p className="eyebrow">{t("Transformation programme", "Transformationsprogramm", "Programa de transformación")}</p>
+          <h1>{t("Automotive", "Transformation", "Transformación")} <em>{t("transformation", "im Automobilbau", "en automoción")}</em></h1>
+          <p className="automotive-intro">{t("For this proposed programme, DeepBridge would coordinate six workstreams with the plant team to improve planning, production, quality and logistics.", "DeepBridge plant, mit dem Werk sechs Arbeitspakete zu koordinieren, um Planung, Fertigung, Qualität und Logistik zu verbessern.", "En este proyecto propuesto, DeepBridge coordinaría seis áreas de trabajo con el equipo de planta para mejorar la planificación, la producción, la calidad y la logística.")}</p>
           <div className="automotive-facts">
-            <span><MapPin size={19} aria-hidden="true" />{de ? "Deutschland, überwiegend vor Ort" : "Germany, mainly on site"}</span>
-            <span><CalendarDays size={19} aria-hidden="true" />{de ? "Geplanter Start im März 2027" : "Planned start in March 2027"}</span>
-            <span><UsersRound size={19} aria-hidden="true" />{de ? "Alle Geschlechter" : "All genders"}</span>
+            <span><MapPin size={19} aria-hidden="true" />{t("Germany, mainly on site", "Deutschland, überwiegend vor Ort", "Alemania, principalmente presencial")}</span>
+            <span><CalendarDays size={19} aria-hidden="true" />{t("Planned start in March 2027", "Geplanter Start im März 2027", "Inicio previsto en marzo de 2027")}</span>
+            <span><UsersRound size={19} aria-hidden="true" />{t("Independent consulting", "Selbstständige Beratung", "Consultoría independiente")}</span>
           </div>
           <Link className="button button-primary" to={{ search, hash: "#roles" }}>
-            {de ? "Sechs Projektrollen ansehen" : "Explore six project roles"} <ArrowDown size={19} aria-hidden="true" />
+            {t("Explore six workstreams", "Sechs Arbeitspakete ansehen", "Ver las seis áreas de trabajo")} <ArrowDown size={19} aria-hidden="true" />
           </Link>
         </div>
       </section>
 
-      <section className="automotive-timeline" aria-label={de ? "Geplanter Projektablauf" : "Indicative project timeline"}>
+      <section className="automotive-timeline" aria-label={t("Indicative project timeline", "Geplanter Projektablauf", "Calendario orientativo")}>
         <div className="shell">
           <div>
-            <h2 className="eyebrow">{de ? "01 / Audit" : "01 / Initial audit"}</h2>
-            <p>{de
+            <h2 className="eyebrow">{t("01 / Initial audit", "01 / Audit", "01 / Diagnóstico inicial")}</h2>
+            <p>{locale === "es" ? <>Durante <strong>unos tres meses</strong> analizaremos los procesos y los datos de SAP con el equipo de planta para priorizar las mejoras.</> : locale === "de"
               ? <>In <strong>rund drei Monaten</strong> prüfen wir Abläufe und SAP-Daten und empfehlen, welche Verbesserungen das Werk zuerst angehen sollte.</>
               : <>Over <strong>about three months</strong>, we’ll review processes and SAP data with the teams involved and recommend which improvements to tackle first.</>}</p>
           </div>
           <div>
-            <h2 className="eyebrow">{de ? "02 / Mögliche Umsetzung" : "02 / Possible implementation"}</h2>
-            <p>{de
+            <h2 className="eyebrow">{t("02 / Possible implementation", "02 / Mögliche Umsetzung", "02 / Posible implantación")}</h2>
+            <p>{locale === "es" ? <>Si el diagnóstico lo justifica, la implantación podría durar <strong>al menos 18 meses más</strong>.</> : locale === "de"
               ? <>Je nach Auditergebnis kann die Umsetzung folgen. Dafür rechnen wir mit <strong>mindestens 18 weiteren Monaten</strong>.</>
               : <>If the audit findings support implementation, we expect that phase to take <strong>at least 18 additional months</strong>.</>}</p>
           </div>
-          <p className="automotive-note">{de
-            ? "Die Zeitangaben gelten für das Projekt. Einzelne Einsätze und deren Dauer vereinbaren wir gesondert."
-            : "These estimates cover the programme. We’ll agree individual assignments and their duration separately."}</p>
+          <p className="automotive-note">{t("These estimates cover the programme. We’ll agree individual assignments and their duration separately.", "Die Zeitangaben gelten für das Projekt. Einzelne Einsätze und deren Dauer vereinbaren wir gesondert.", "Los plazos corresponden al programa. Acordamos por separado el alcance y la duración de cada colaboración.")}</p>
         </div>
       </section>
 
       <section className="section automotive-roles" id="roles" aria-labelledby="project-roles-heading">
         <div className="shell">
-          <p className="eyebrow">{de ? "Unser Beratungsteam" : "Our consulting team"}</p>
-          <h2 id="project-roles-heading">{de ? "Wo möchten Sie mitwirken?" : "Where could you contribute?"}</h2>
-          <p className="automotive-guide" id="selection-guide">{de
-            ? "Wählen Sie eine oder mehrere Rollen aus. Wir übernehmen Ihre Auswahl ins Kontaktformular. Die Beispiele zeigen, wie Sie im Team mitwirken können."
-            : "Select one or more roles. We’ll carry your choices over to the contact form. The examples below show how you could contribute."}</p>
+          <p className="eyebrow">{t("Our consulting team", "Unser Beratungsteam", "Equipo de consultoría")}</p>
+          <h2 id="project-roles-heading">{t("Where could you contribute?", "Wo möchten Sie mitwirken?", "¿Dónde puede aportar su experiencia?")}</h2>
+          <p className="automotive-guide" id="selection-guide">{t("Choose the workstreams your business could deliver. Your selection carries through to the partner form.", "Wählen Sie die Arbeitspakete, die Sie übernehmen können. Wir übertragen die Auswahl ins Partnerformular.", "Seleccione una o varias áreas. Trasladaremos la selección al formulario de su consultoría.")}</p>
           <div className="automotive-list" role="group" aria-labelledby="project-roles-heading" aria-describedby="selection-guide">
             <div className="automotive-row automotive-labels" aria-hidden="true">
-              <span>{de ? "Projektrolle" : "Project role"}</span>
-              <span>{de ? "Ihr Beitrag" : "Your contribution"}</span>
-              <span>{de ? "Ihre Erfahrung" : "Your experience"}</span>
+              <span>{t("Workstream", "Arbeitspaket", "Área de trabajo")}</span>
+              <span>{t("Your contribution", "Ihr Beitrag", "Su aportación")}</span>
+              <span>{t("Your experience", "Ihre Erfahrung", "Su experiencia")}</span>
             </div>
             {opportunities.map(item => {
               const { reference, role } = item;
@@ -158,30 +176,30 @@ export function AutomotiveOpportunities({ locale }: { locale: Language }) {
                     <span id={reference}><small>{reference}</small>{item[locale]}</span>
                   </span>
                   <span id={reference + "-work"}>{outcome}</span>
-                  <span id={reference + "-experience"}><strong>{de ? "Ihre Erfahrung" : "Your experience"}</strong>{experience}</span>
+                  <span id={reference + "-experience"}><strong>{t("Your experience", "Ihre Erfahrung", "Su experiencia")}</strong>{experience}</span>
                 </label>
               );
             })}
           </div>
           <div className="automotive-selection">
-            <p role="status">{de ? `${selected.length} von ${opportunities.length} Rollen ausgewählt` : `${selected.length} of ${opportunities.length} roles selected`}</p>
-            {first && <button type="button" className="automotive-clear" onClick={() => changeSelection([])}>{de ? "Auswahl löschen" : "Clear selection"}</button>}
+            <p role="status">{selected.length} {t("of", "von", "de")} {opportunities.length} {t("workstreams selected", "Arbeitspakete ausgewählt", "áreas seleccionadas")}</p>
+            {first && <button type="button" className="automotive-clear" onClick={() => changeSelection([])}>{t("Clear selection", "Auswahl löschen", "Borrar selección")}</button>}
             {first
               ? <ButtonLink to={`/contact?type=consultant&role=${first.role}&assignments=${selected.join(",")}#contact-form`}>{cta}</ButtonLink>
               : <button className="button button-primary" type="button" disabled>{cta}<ArrowUpRight size={19} aria-hidden="true" /></button>}
           </div>
+          <p className="automotive-guide">
+            {t("Each partner contracts and invoices through their own business and maintains their own insurance. DeepBridge does not provide this cover.", "Sie schließen den Vertrag als Selbstständige oder über Ihr Unternehmen, rechnen selbst ab und sorgen für eigenen Versicherungsschutz. DeepBridge stellt diesen nicht bereit.", "Cada profesional autónomo o empresa contrata y factura por cuenta propia y mantiene sus propios seguros. DeepBridge no proporciona estas coberturas.")}
+            {" "}<a href={`/briefs/automotive-${locale}.pdf`} target="_blank" rel="noopener">{t("Download the programme brief (PDF)", "Projektbeschreibung herunterladen (PDF)", "Descargar el programa (PDF)")}</a>
+          </p>
           <div className="automotive-context">
             <div>
-              <h3>{de ? "Was alle Rollen verbindet" : "Across all six roles"}</h3>
-              <p>{de
-                ? "Sie haben bereits Veränderungen in der Industrie umgesetzt, arbeiten mit SAP und sind reisebereit. Erfahrung im Automobilbau ist für das Qualitätsmanagement erforderlich, sonst von Vorteil. Mobiles Arbeiten ist begrenzt und nur nach Absprache möglich."
-                : "You’ll need practical SAP skills, experience implementing change in industry and the ability to travel. Automotive experience is essential for quality and preferred elsewhere. Limited remote work is possible by agreement."}</p>
+              <h3>{t("Across all six workstreams", "Für alle sechs Arbeitspakete", "En las seis áreas")}</h3>
+              <p>{t("You’ll need practical SAP skills, experience implementing change in industry and the ability to travel. Automotive experience is essential for quality and preferred elsewhere. Limited remote work is possible by agreement.", "Sie haben bereits Veränderungen in der Industrie umgesetzt, arbeiten mit SAP und sind reisebereit. Erfahrung im Automobilbau ist für das Qualitätsmanagement erforderlich, sonst von Vorteil. Mobiles Arbeiten ist begrenzt und nur nach Absprache möglich.", "Se requiere experiencia práctica con SAP, proyectos de cambio industrial y disponibilidad para viajar. La experiencia en automoción es imprescindible en calidad y deseable en las demás áreas. Trabajo remoto limitado y previo acuerdo.")}</p>
             </div>
             <div>
-              <h3>{de ? "Sprachen" : "Working languages"}</h3>
-              <p>{de
-                ? "Englisch ab B2 ist erforderlich, C1 bevorzugt. Für die Teilprojektleitung ist Deutsch auf B2- oder C1-Niveau erwünscht, im PMO besonders. Für BI reicht bei sehr guten Fachkenntnissen Englisch aus."
-                : "English at B2 or above is essential, with C1 preferred. German at B2 or C1 is helpful for the lead roles and strongly preferred for the PMO. Strong BI specialists can work in English alone."}</p>
+              <h3>{t("Working languages", "Sprachen", "Idiomas de trabajo")}</h3>
+              <p>{t("English at B2 or above is essential, with C1 preferred. German at B2 or C1 is helpful for the lead roles and strongly preferred for the PMO. Strong BI specialists can work in English alone.", "Englisch ab B2 ist erforderlich, C1 bevorzugt. Für die Teilprojektleitung ist Deutsch auf B2- oder C1-Niveau erwünscht, im PMO besonders. Für BI reicht bei sehr guten Fachkenntnissen Englisch aus.", "Inglés B2 como mínimo, preferiblemente C1. Alemán B2 o C1 deseable para coordinar las áreas, especialmente la PMO. Para BI puede bastar el inglés con experiencia técnica sólida.")}</p>
             </div>
           </div>
         </div>
@@ -189,10 +207,10 @@ export function AutomotiveOpportunities({ locale }: { locale: Language }) {
       <section className="automotive-network">
         <div className="shell">
           <div>
-            <h2>{de ? "Andere Projekte im Blick?" : "Interested in other projects?"}</h2>
-            <p>{de ? "Stellen Sie sich für künftige Projekte in unserem Expertennetzwerk vor." : "Introduce yourself to our professional network for future assignments."}</p>
+            <h2>{t("Interested in other projects?", "Andere Projekte im Blick?", "¿Le interesan otros programas?")}</h2>
+            <p>{t("Introduce your consultancy for future transformation programmes.", "Stellen Sie Ihre Beratung für künftige Transformationsprogramme vor.", "Presente su consultoría para colaborar en próximos proyectos.")}</p>
           </div>
-          <ButtonLink variant="secondary" to="/contact?type=consultant#contact-form">{de ? "Allgemeines Profil anlegen" : "Register a general profile"}</ButtonLink>
+          <ButtonLink variant="secondary" to="/contact?type=consultant#contact-form">{t("Introduce your consultancy", "Beratung vorstellen", "Presente su consultoría")}</ButtonLink>
         </div>
       </section>
     </>

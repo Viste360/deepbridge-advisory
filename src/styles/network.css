@@ -116,3 +116,7 @@
   .language-options > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .language-options label { padding: 10px 8px; gap: 6px; }
 }
+
+.registration .field input[type="file"] { max-width: 100%; min-width: 0; padding: 10px 0; font-size: .88rem; }
+.registration .field select { min-width: 0; max-width: 100%; text-overflow: ellipsis; }
+.registration .field .field-hint + .field { margin-top: 12px; }

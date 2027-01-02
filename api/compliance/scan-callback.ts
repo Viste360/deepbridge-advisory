@@ -69,6 +69,16 @@ export default async function handler(
     const admin = getSupabaseAdmin();
     const now = new Date().toISOString();
 
+    // The existing scanner passes the artifact kind through its signed callback.
+    // CVs have a separate, single-use scan ID and never enter compliance or Drive.
+    if (objectType === "compliance_submission" && body.artifactKind === "network_cv") {
+      const patch = status === "failed" ? { scan_id: null, next_at: new Date(Date.now() + 120000).toISOString() }
+        : { state: status, scanned_at: now, scan_id: null, ...(status === "infected" ? { pdf: null } : {}) };
+      const result = await admin.from("network_cvs").update(patch).eq("scan_id", objectId).eq("state", "pending");
+      if (result.error) throw result.error;
+      return json(response, 200, { received: true });
+    }
+
     // Compatibility with the deployed scanner's submission envelope. Resolve
     // server-generated IDs explicitly; database errors and ambiguous IDs fail
     // closed instead of falling through to an unrelated compliance record.

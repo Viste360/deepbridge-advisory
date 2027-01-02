@@ -2,7 +2,7 @@ import { startTransition, useOptimistic, useRef, useState, type FormEvent } from
 import { ArrowUpRight, CircleCheck, Plus, X } from "lucide-react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
-  availabilityOptions, consentVersion, limits, modes, parseRegistration, workingLanguages,
+  availabilityOptions, businessTypes, coverOptions, invoiceOptions, maxCvBytes, consentVersion, limits, modes, parseRegistration, workingLanguages,
   type FieldError, type ProfileErrors, type Registration,
 } from "../../shared/network";
 import { otherRole, roleGroups, rolesById } from "../../shared/networkRoles";
@@ -11,6 +11,15 @@ import { company } from "../config/site";
 import { useLocale } from "../i18n";
 import { EnquiryChoice, type EnquiryType } from "./EnquiryChoice";
 import "./RegistrationOpportunities.css";
+
+function encodeCV(file: File) {
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.addEventListener("load", () => resolve(String(reader.result).split(",")[1]));
+    reader.addEventListener("error", () => reject(new Error("CV read failed")));
+    reader.readAsDataURL(file);
+  });
+}
 
 export function RegistrationForm({ onTypeChange }: { onTypeChange: (type: EnquiryType) => void }) {
   const { t, path, locale } = useLocale();
@@ -39,7 +48,13 @@ export function RegistrationForm({ onTypeChange }: { onTypeChange: (type: Enquir
     t("Update my project interests", "Meine Projektinteressen ändern", "Actualizar mis proyectos de interés") + " — " + references,
   ) : "");
   const labels = {
-    opportunities: t("Automotive project roles", "Projektrollen im Automobilbau", "Funciones del proyecto de automoción"),
+    opportunities: t("Automotive workstreams", "Arbeitspakete im Automobilbau", "Áreas del programa de automoción"),
+    businessType: t("How do you trade?", "Unternehmensform", "Forma de actividad"),
+    businessName: t("Business or self-employed name", "Firma oder Name als Selbstständige/r", "Razón social o nombre como autónomo"),
+    registrationCountry: t("Country of registration", "Land der Registrierung", "País de registro"),
+    cover: t("Professional indemnity and public liability", "Berufs- und Betriebshaftpflicht", "RC profesional y de explotación"),
+    invoice: t("Can your business issue invoices?", "Können Sie Rechnungen stellen?", "¿Puede emitir facturas?"),
+    cv: t("CV or consultancy profile", "Lebenslauf oder Beratungsprofil", "CV o perfil de consultoría"),
     name: t("Full name", "Vor- und Nachname", "Nombre y apellidos"),
     email: t("Email", "E-Mail-Adresse", "Correo electrónico"),
     currentLocation: t("City and country", "Stadt und Land", "Ciudad y país"),
@@ -55,6 +70,7 @@ export function RegistrationForm({ onTypeChange }: { onTypeChange: (type: Enquir
   };
   type Key = keyof typeof labels;
   const messages: Record<FieldError, string> = {
+    pdf: t("Choose a valid PDF up to 2 MB.", "Bitte eine gültige PDF bis 2 MB auswählen.", "Elija un PDF válido de hasta 2 MB."),
     required: t("Complete this field.", "Bitte ausfüllen.", "Complete este campo."),
     email: t("Enter a valid email address.", "Gültige E-Mail-Adresse eingeben.", "Introduzca un correo válido."),
     url: t("Use https://www.linkedin.com/in/ followed by your profile name.", "Verwenden Sie https://www.linkedin.com/in/ gefolgt von Ihrem Profilnamen.", "Utilice https://www.linkedin.com/in/ seguido del nombre de su perfil."),
@@ -70,7 +86,7 @@ export function RegistrationForm({ onTypeChange }: { onTypeChange: (type: Enquir
   const target = (key: Key) => key === "roles" ? "primaryExpertise" : key;
   function field(key: Key) {
     return {
-      id: target(key), name: target(key), required: key !== "linkedin" && key !== "message" && key !== "opportunities",
+      id: target(key), name: target(key), required: key !== "cv" && key !== "linkedin" && key !== "message" && key !== "opportunities",
       "aria-invalid": errors[key] ? true : undefined,
       "aria-describedby": errors[key] ? key + "-error" : undefined,
     };
@@ -83,6 +99,16 @@ export function RegistrationForm({ onTypeChange }: { onTypeChange: (type: Enquir
       <label htmlFor={key}>{labels[key]} {key === "linkedin" && <span className="field-requirement">{optional}</span>}</label>
       <input {...field(key)} maxLength={limits[key]} autoComplete={autoComplete} type={key === "email" ? "email" : key === "linkedin" ? "url" : "text"}
         placeholder={key === "linkedin" ? "https://www.linkedin.com/in/…" : undefined} />
+      {error(key)}
+    </div>;
+  }
+  function choice(key: "businessType" | "cover" | "invoice", options: typeof businessTypes) {
+    return <div className="field">
+      <label htmlFor={key}>{labels[key]}</label>
+      <select {...field(key)} defaultValue="">
+        <option value="">{t("Select", "Bitte wählen", "Seleccione")}</option>
+        {options.map(o => <option key={o.id} value={o.id}>{o[locale]}</option>)}
+      </select>
       {error(key)}
     </div>;
   }
@@ -114,6 +140,9 @@ export function RegistrationForm({ onTypeChange }: { onTypeChange: (type: Enquir
       languages: data.getAll("languages"), consent: data.get("consent") === "yes", consentVersion,
     };
     const { profile, errors: issues } = parseRegistration(input);
+    const selectedFile = data.get("cv");
+    const cv = selectedFile instanceof File && selectedFile.name ? selectedFile : null;
+    if (cv && (!/\.pdf$/i.test(cv.name) || cv.size < 10 || cv.size > maxCvBytes)) issues.cv = "pdf";
     setErrors(issues);
     if (!roles[0] || Object.keys(issues).length) {
       if (!roles[0]) setErrors({ ...issues, roles: "selection" });
@@ -124,10 +153,17 @@ export function RegistrationForm({ onTypeChange }: { onTypeChange: (type: Enquir
     sending.current = true;
     setState("sending");
     try {
+      const pdf = cv ? await encodeCV(cv) : undefined;
       const result = await fetch("/api/network", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...profile, _gotcha: data.get("_gotcha") }), signal: AbortSignal.timeout(20000),
+        body: JSON.stringify({ ...profile, cv: pdf, _gotcha: data.get("_gotcha") }), signal: AbortSignal.timeout(20000),
       });
+      if (cv && (result.status === 413 || result.status === 422)) {
+        setErrors({ cv: "pdf" });
+        setState("idle");
+        window.requestAnimationFrame(() => errorSummary.current?.focus());
+        return;
+      }
       if (result.status === 429) setState("limited");
       else if (result.status === 202 && (await result.json()).accepted === true) {
         setSubmitted(profile.opportunities);
@@ -142,7 +178,7 @@ export function RegistrationForm({ onTypeChange }: { onTypeChange: (type: Enquir
 
   return (
     <form className="contact-form registration" id="contact-form" tabIndex={-1} aria-busy={pending}
-      aria-label={t("Join the network", "Netzwerk beitreten", "Unirse a la red")}
+      aria-label={t("Introduce your consultancy", "Beratung vorstellen", "Presente su consultoría")}
       action="/api/network" method="post" onSubmit={submit} noValidate>
       <EnquiryChoice enquiryType="consultant" onTypeChange={onTypeChange} disabled={pending} />
       <input type="hidden" name="enquiryType" value="consultant" />
@@ -156,7 +192,7 @@ export function RegistrationForm({ onTypeChange }: { onTypeChange: (type: Enquir
           <CircleCheck size={30} aria-hidden="true" />
           <h2>{t("We’ve received your registration request.", "Ihre Anmeldung ist eingegangen.", "Hemos recibido su solicitud de registro.")}</h2>
           {submitted.length > 0 && <>
-            <p>{t("You expressed interest in these project roles.", "Sie haben Interesse an diesen Projektrollen bekundet.", "Ha indicado interés en estas funciones del proyecto.")}</p>
+            <p>{t("You selected these workstreams.", "Sie haben diese Arbeitspakete ausgewählt.", "Ha seleccionado estas áreas de trabajo.")}</p>
             <ul className="registration-interests">{opportunities.filter(item => submitted.includes(item.reference)).map(item =>
               <li key={item.reference}>{item[locale]} <strong>{item.reference}</strong></li>
             )}</ul>
@@ -178,7 +214,7 @@ export function RegistrationForm({ onTypeChange }: { onTypeChange: (type: Enquir
       ) : (
         <>
           <div className="registration-heading">
-            <h2>{t("Your professional profile", "Ihr berufliches Profil", "Su perfil profesional")}</h2>
+            <h2>{t("Introduce your consultancy", "Stellen Sie Ihre Beratung vor", "Presente su consultoría")}</h2>
             <p>{t("Tell us how you could contribute to our consulting team. All fields are required unless marked optional.", "Wie möchten Sie unser Beratungsteam unterstützen? Bitte füllen Sie alle nicht als optional gekennzeichneten Felder aus.", "Cuéntenos cómo podría contribuir a nuestro equipo de consultoría. Todos los campos son obligatorios salvo los marcados como opcionales.")}</p>
           </div>
           {errorKeys.length > 0 && <div className="form-status is-error form-error-summary" ref={errorSummary} tabIndex={-1} role="alert">
@@ -204,9 +240,9 @@ export function RegistrationForm({ onTypeChange }: { onTypeChange: (type: Enquir
               aria-invalid={errors.opportunities ? true : undefined}>
               <legend>{labels.opportunities} <span className="field-requirement">{optional}</span></legend>
               <p id="opportunities-hint">{t(
-                "We plan to start in March 2027, mainly on site in Germany. Select any roles that interest you, or skip this step to join the network.",
-                "Das Projekt soll im März 2027 starten, überwiegend vor Ort in Deutschland. Wählen Sie alle Rollen, die Sie interessieren. Sie können dem Netzwerk auch ohne Auswahl beitreten.",
-                "El proyecto está previsto para marzo de 2027, principalmente de forma presencial en Alemania. Elija las funciones que le interesen o deje todas en blanco para unirse a la red.",
+                "We plan to start in March 2027, mainly on site in Germany. Choose the workstreams your business could deliver, or skip this step for future projects.",
+                "Das Projekt soll im März 2027 starten, überwiegend vor Ort in Deutschland. Wählen Sie Ihre Arbeitspakete. Für künftige Projekte lassen Sie die Auswahl einfach offen.",
+                "El proyecto está previsto para marzo de 2027, principalmente de forma presencial en Alemania. Elija las áreas en las que podría colaborar o deje esta sección en blanco para futuros proyectos.",
               )}</p>
               <div className="registration-options">
                 {options.map((item, index) =>
@@ -232,6 +268,18 @@ export function RegistrationForm({ onTypeChange }: { onTypeChange: (type: Enquir
             <div className="form-grid">
               {input("name", "name")}
               {input("email", "email")}
+              {choice("businessType", businessTypes)}
+              {input("businessName", "organization")}
+              {input("registrationCountry", "country-name")}
+              {choice("invoice", invoiceOptions)}
+              <div className="field field-full">
+                <p className="field-hint">{t(
+                  "You contract and invoice through your own business. You must arrange and maintain your own professional indemnity and public liability insurance before starting work. DeepBridge does not provide this cover. We check certificates during onboarding.",
+                  "Sie schließen den Vertrag als Selbstständige oder über Ihr Unternehmen und stellen selbst Rechnungen. Vor Projektbeginn benötigen Sie eine eigene Berufs- und Betriebshaftpflichtversicherung, die Sie aufrechterhalten. DeepBridge stellt diesen Schutz nicht bereit. Wir prüfen die Nachweise beim Projektstart.",
+                  "Contrata y factura como autónomo o a través de su empresa. Debe contratar y mantener sus propios seguros de responsabilidad civil profesional y de explotación antes de empezar. DeepBridge no proporciona estas coberturas. Verificamos los certificados durante la incorporación."
+                )}</p>
+                {choice("cover", coverOptions)}
+              </div>
               <div className="field field-full">
                 {roles.map((role, index) => {
                   const id = index === 0 ? "primaryExpertise" : "additionalExpertise" + index;
@@ -286,6 +334,12 @@ export function RegistrationForm({ onTypeChange }: { onTypeChange: (type: Enquir
               {otherLanguage && input("otherLanguages")}
               {input("linkedin")}
               <div className="field field-full">
+                <label htmlFor="cv">{labels.cv} <span className="field-requirement">{optional}</span></label>
+                <input {...field("cv")} type="file" accept=".pdf,application/pdf" aria-describedby={errors.cv ? "cv-hint cv-error" : "cv-hint"} />
+                <span id="cv-hint" className="field-hint">{t("PDF up to 2 MB. Include only your own professional information. Leave out client secrets, ID documents and insurance certificates.", "PDF bis 2 MB. Nur eigene berufliche Angaben, keine vertraulichen Kundendaten, Ausweise oder Versicherungsscheine.", "PDF de hasta 2 MB. Incluya solo sus datos profesionales. Omita información confidencial, documentos de identidad y pólizas.")}</span>
+                {error("cv")}
+              </div>
+              <div className="field field-full">
                 <label htmlFor="message">{labels.message} <span className="field-requirement">{optional}</span></label>
                 <textarea {...field("message")} rows={4} maxLength={limits.message}
                   placeholder={selected.length ? t(
@@ -300,9 +354,9 @@ export function RegistrationForm({ onTypeChange }: { onTypeChange: (type: Enquir
             <div className="network-permission">
               <label>
                 <input type="checkbox" {...field("consent")} value="yes" />
-                <span>{t("I agree that DeepBridge Advisory may store my profile and any selected project roles for 12 months and contact me about suitable projects.",
-                  "Ich willige ein, dass DeepBridge Advisory mein Profil und die von mir ausgewählten Projektrollen zwölf Monate speichert und mich zu passenden Projekten kontaktiert.",
-                  "Acepto que DeepBridge Advisory conserve mi perfil y las funciones de proyecto que haya seleccionado durante 12 meses y me contacte para proyectos adecuados.")}</span>
+                <span>{t("I agree that DeepBridge Advisory may store my profile, business details, selected workstreams and any CV I attach for 12 months and contact me about suitable projects.",
+                  "Ich willige ein, dass DeepBridge Advisory mein Profil, meine Unternehmensdaten, gewählte Arbeitspakete und einen ggf. beigefügten Lebenslauf zwölf Monate speichert und mich zu passenden Projekten kontaktiert.",
+                  "Acepto que DeepBridge Advisory conserve mi perfil, datos profesionales, áreas seleccionadas y el CV que adjunte durante 12 meses y me contacte para proyectos adecuados.")}</span>
               </label>
               {error("consent")}
               {references && <p><strong>{t("Selected roles", "Ausgewählte Rollen", "Funciones seleccionadas")}</strong> {references}</p>}
@@ -315,8 +369,8 @@ export function RegistrationForm({ onTypeChange }: { onTypeChange: (type: Enquir
             </div>
             <button type="submit" className="button button-primary submit-button" disabled={pending}>
               {pending ? t("Registering…", "Wird gespeichert …", "Guardando…")
-                : references ? t("Register profile and interest", "Profil und Interesse anmelden", "Registrar mi perfil e intereses")
-                  : t("Register my profile", "Profil anmelden", "Registrar mi perfil")} <ArrowUpRight size={19} aria-hidden="true" />
+                : references ? t("Express interest", "Interesse übermitteln", "Enviar mi propuesta de colaboración")
+                  : t("Submit business profile", "Profil übermitteln", "Enviar perfil profesional")} <ArrowUpRight size={19} aria-hidden="true" />
             </button>
           </fieldset>
           {(state === "error" || state === "limited") && <div className="form-status is-error" ref={status} tabIndex={-1} role="alert">

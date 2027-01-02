@@ -18,16 +18,18 @@ describe("automotive consulting opportunities", () => {
     expect(html).not.toContain("type=consultant&amp;role=");
   });
 
-  it.each(["", "/de"])("preserves the first role and all six references in the %s contact link", prefix => {
+  it.each(["", "/de", "/es"])("preserves the first role and all six references in the %s contact link", prefix => {
     const refs = opportunities.map(item => item.reference).reverse().join(",");
     const { html } = renderPage(`${prefix}/opportunities?assignments=${refs}#roles`);
     expect(html.match(/checked=""/g)).toHaveLength(6);
     expect(html).toContain(`href="${prefix}/contact?type=consultant&amp;role=scm&amp;assignments=${refs}#contact-form"`);
   });
 
-  it("keeps the existing Spanish directory", () => {
+  it("explains all six workstreams and conditional phases in Spanish", () => {
     const { html } = renderPage("/es/opportunities");
-    expect(html).toContain("Encuentre su especialidad");
-    expect(html).not.toContain('name="assignments"');
+    expect(html.match(/name="assignments"/g)).toHaveLength(6);
+    for (const phrase of ["marzo de 2027", "unos tres meses", "al menos 18 meses más", "DeepBridge no proporciona", "automotive-es.pdf"])
+      expect(html).toContain(phrase);
+    expect(html).not.toContain("vacantes");
   });
 });
